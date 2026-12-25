@@ -1,0 +1,69 @@
+[package]
+name = "cast-replay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "Cast receiver-auth credentials: the CKS backend client and the checked-in signature table, with the peer-certificate re-issue both depend on."
+
+[dependencies]
+castaway-paths.workspace = true
+crypto-cast-auth.workspace = true
+
+thiserror.workspace = true
+tracing.workspace = true
+
+# Re-issuing the peer certificate (PKCS#1 v1.5 over SHA-256) and reading the
+# peer key in each of the three encodings the two paths use.
+rsa.workspace = true
+sha1.workspace = true
+# Not `sha2.workspace = true`: the workspace pins sha2 0.11 for vibecast's own TLS/
+# hashing code, but `rsa` 0.9's `sha2` feature needs the 0.10 `digest` generation.
+# The two sha2 majors simply coexist in the dependency graph (castaway's own
+# Cargo.lock resolves both for the same reason); this is a deliberate per-crate
+# override, not an inconsistency to "fix" by bumping the workspace pin.
+sha2 = "0.10"
+# The CKS response field cipher: AES-128-CTR under one fixed key and IV.
+aes.workspace = true
+ctr.workspace = true
+# The `sig` query parameter is MD5(secret || ts). Not used for anything security
+# bearing — it is the backend's request format, not a choice made here.
+md-5.workspace = true
+
+base64.workspace = true
+# The Cast CRL is a protobuf document; decoded with hand-written prost types so the
+# build needs no protoc (D9), same as `proto-cast` carries `cast_channel.proto`.
+prost.workspace = true
+# AirServer's live endpoint answers with a SQLite database; read-only, and only ever
+# pointed at a file we just wrote ourselves.
+rusqlite.workspace = true
+# Its BLOBs are libsodium secretboxes under a BLAKE2b-derived key.
+blake2b_simd.workspace = true
+xsalsa20poly1305.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# Reads the peer certificate's validity, which is what bounds the credential.
+x509-parser.workspace = true
+
+# Rendering window bounds as the X.509 UTCTime the signature covers.
+time.workspace = true
+
+# The backend fetch: blocking, driven from spawn_blocking, pinned to the two
+# roots the reference client pins rather than the system store.
+ureq.workspace = true
+# The workspace's rustls defaults to the aws-lc-rs provider (what vibecast's own
+# TLS stack uses); this crate calls `rustls::crypto::ring::default_provider()`
+# explicitly for the backend fetch's root-of-trust config, unchanged from
+# castaway, so it additionally needs the `ring` feature. Cargo unifies features
+# per dependency version, so this does not change what vibecast's own crates get.
+rustls = { workspace = true, features = ["ring"] }
+tokio = { workspace = true, features = ["rt", "time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "time", "macros"] }
+tempfile.workspace = true
+hex-literal.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,179 @@
+# vibecast: a native Google Cast receiver, organized as a Cargo workspace of
+# focused crates (protocol, transport, discovery, bridge, runtime, apps, CLI).
+[workspace]
+resolver = "2"
+members = [
+    "crates/vibecast-proto",
+    "crates/vibecast-security",
+    "crates/vibecast-cast",
+    "crates/vibecast-discovery",
+    "crates/vibecast-messages",
+    "crates/vibecast-settings",
+    "crates/vibecast-player-api",
+    "crates/vibecast-bridge",
+    "crates/vibecast-sdk",
+    "crates/vibecast-apps-svtplay",
+    "crates/vibecast-apps-tv4play",
+    "crates/vibecast-apps-viaplay",
+    "crates/vibecast-apps-primevideo",
+    "crates/vibecast-apps-youtube",
+    "crates/vibecast-apps-dazn",
+    "crates/vibecast-core",
+    "crates/vibecast-receiver",
+    "crates/vibecast-platform",
+    "crates/vibecast-cli",
+    "crates/vibecast-ffi",
+    "crates/vibecast-primitives-ffi",
+    "crates/uniffi-bindgen",
+    # Vendored from castaway (MIT, Chaz Schlarp): the Google Cast device-auth
+    # replay mechanism, carrying no bundled credential material. See
+    # docs/CAST-AUTH.md.
+    "crates/castaway-paths",
+    "crates/crypto-cast-auth",
+    "crates/cast-replay",
+    "crates/cast-registry",
+]
+
+[workspace.package]
+version = "0.2.2"
+edition = "2021"
+# UniFFI 0.32 (vibecast-ffi) sets the workspace floor at 1.87.
+rust-version = "1.87"
+publish = false
+license = "MIT"
+repository = "https://github.com/emilsvennesson/vibecast"
+
+[workspace.dependencies]
+# Vendored from castaway (MIT, Chaz Schlarp): the Cast device-auth replay
+# mechanism, see docs/CAST-AUTH.md.
+castaway-paths = { path = "crates/castaway-paths" }
+crypto-cast-auth = { path = "crates/crypto-cast-auth" }
+cast-replay = { path = "crates/cast-replay" }
+cast-registry = { path = "crates/cast-registry" }
+
+# Async runtime
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "macros", "time"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+bytes = "1"
+
+# Protobuf (CastV2 wire) — protox is a pure-Rust compiler so no `protoc` binary is needed.
+prost = "0.14"
+prost-build = "0.14"
+protox = "0.9"
+
+# TLS + certificates (device-auth uses static harvested signatures, so no runtime RSA signing)
+rustls = "0.23"
+tokio-rustls = "0.26"
+rustls-pki-types = { version = "1", features = ["std"] }
+x509-parser = "0.18"
+arc-swap = "1"
+md-5 = "0.11"
+sha2 = "0.11"
+hex = "0.4"
+
+# Shared HTTP types (HeaderMap/HeaderName/HeaderValue) used on proxy boundaries;
+# unifies with axum + reqwest header types (all built on the `http` crate).
+http = "1"
+
+# Discovery: mDNS advertisement + eureka HTTP/HTTPS
+mdns-sd = "0.21"
+axum = "0.8"
+axum-server = { version = "0.8", features = ["tls-rustls-no-provider"] }
+
+# Player bridge: manifest normalization (mutable XML tree) + URL resolution
+xot = "0.31"
+url = "2"
+
+# Object-safe async trait methods for the renderer/handler/app SDK traits
+async-trait = "0.1"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.23"
+
+# HTTP client for app API calls, CRL, and license/manifest proxy fetches
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip", "cookies"] }
+uuid = { version = "1", features = ["v4", "v5"] }
+
+# Async stream/sink combinators (sink feature enables SinkExt + Framed::split)
+futures-util = { version = "0.3", features = ["sink"] }
+
+# Regex for app manifest license-URL extraction
+regex = "1"
+
+# Errors / logging
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# CLI argument parsing + config
+clap = { version = "4", features = ["derive"] }
+toml = "1.1"
+
+# FFI bindings (vibecast-ffi): Kotlin/Swift/... from one Rust facade
+uniffi = "0.32"
+
+# Android tracing sink (vibecast-ffi, target_os = "android" only)
+tracing-logcat = "0.1"
+
+# Dev / test
+proptest = "1"
+rcgen = "0.14"
+tower = "0.5"
+tempfile = "3"
+hex-literal = "0.4"
+
+# cast-replay / crypto-cast-auth (vendored from castaway, see docs/CAST-AUTH.md):
+# re-issuing the peer certificate per window (PKCS#1 v1.5 over SHA-256/SHA-1) using
+# a pre-harvested RSA peer key and a precomputed signature — offline, one-shot
+# cert re-issue, never attacker-chosen online signing. See deny.toml for why `rsa`
+# is allowed again for this path.
+rsa = { version = "0.9", features = ["sha2", "sha1"] }
+sha1 = "0.10"
+# The CKS response field cipher (AES-128-CTR under one fixed key/IV) and the
+# AirServer `sig` query parameter (MD5), neither security-bearing.
+aes = "0.8"
+ctr = "0.9"
+# AirServer's live credential endpoint answers with a whole SQLite database.
+rusqlite = { version = "0.40", features = ["bundled"] }
+# AirServer's credential database BLOBs are libsodium secretboxes under a
+# BLAKE2b-derived key; `blake2b_simd` exposes the salt/personal parameters
+# RustCrypto's `blake2` does not.
+blake2b_simd = "1"
+xsalsa20poly1305 = "0.9"
+# The CKS/CRL backend fetch: blocking, driven from spawn_blocking.
+ureq = "3"
+# Certificate validity windows for the re-issued peer certificate.
+time = { version = "0.3", default-features = false, features = ["std"] }
+
+# Keep dev/test builds lean on disk: full debuginfo dominates `target/` size.
+# Line tables still give file:line in panics/backtraces; dependencies get none.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# Only the vendored cast-auth crates (castaway-paths, crypto-cast-auth, cast-replay,
+# cast-registry) opt into this via `[lints] workspace = true`, carried over from
+# castaway unchanged. No other crate in this workspace references it.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "allow", priority = -1 }
+nursery = { level = "allow", priority = -1 }
+enum_glob_use = "warn"
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"
+cast_possible_wrap = "warn"
+ptr_as_ptr = "warn"
+redundant_closure_for_method_calls = "warn"
+unwrap_used = "warn"
+
+[profile.release]
+strip = true
+lto = "thin"
