@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CastUnion</string>
+    <string name="app_tagline">Universal Cast Receiver</string>
+    <string name="channel_name">Receiver</string>
+
+    <string name="notification_starting">Cast receiver is starting</string>
+    <string name="notification_running">Cast receiver is running</string>
+    <plurals name="notification_running_players">
+        <item quantity="one">Cast receiver is running · %1$d player</item>
+        <item quantity="other">Cast receiver is running · %1$d players</item>
+    </plurals>
+    <string name="notification_error">Cast receiver error; retrying</string>
+
+    <string name="hero_device_eyebrow">THIS RECEIVER</string>
+    <string name="hero_waiting_network">Waiting for LAN address…</string>
+    <string name="hero_endpoint_meta">Google Cast · Port %1$d</string>
+
+    <string name="status_pill_ready">READY</string>
+    <string name="status_pill_active">ACTIVE</string>
+    <string name="status_pill_starting">STARTING</string>
+    <string name="status_pill_error">ERROR</string>
+    <string name="status_pill_offline">OFFLINE</string>
+    <string name="status_pill_online">ONLINE</string>
+    <string name="status_pill_retrying">RETRYING</string>
+
+    <string name="status_box_label_waiting">WAITING FOR CONNECTION</string>
+    <string name="status_box_label_advertising">ADVERTISING ON LAN</string>
+    <string name="status_box_label_starting">STARTING RECEIVER</string>
+    <string name="status_box_label_error">RECEIVER ERROR</string>
+    <string name="status_box_label_stopped">RECEIVER STOPPED</string>
+    <string name="status_box_waiting_desc">Player bridge is listening on your local network. Connect a player to advertise a Cast device.</string>
+    <string name="status_box_starting_desc">Initializing CastV2 receiver and local player bridge…</string>
+    <string name="status_box_stopped_desc">The receiver service is not running.</string>
+    <string name="status_box_error_fallback">Unable to start the receiver. Retrying automatically…</string>
+    <string name="status_box_error_retrying">%1$s · Retrying automatically</string>
+
+    <string name="guide_title">QUICK START</string>
+    <string name="guide_step_1">Connect your phone, player, and TV to the same Wi-Fi or LAN</string>
+    <string name="guide_step_2">Connect a player (Kodi add-on or browser) to the address above</string>
+    <string name="guide_step_3">Select the advertised device from any Google Cast app</string>
+
+    <string name="section_protocols">PROTOCOLS &amp; STATUS</string>
+    <string name="protocol_google_cast_title">Google Cast</string>
+    <string name="protocol_google_cast_ready">Bridge ready · waiting for a player to advertise</string>
+    <string name="protocol_google_cast_starting">Starting CastV2 receiver service…</string>
+    <string name="protocol_google_cast_error">Needs attention · retrying automatically</string>
+    <string name="protocol_google_cast_stopped">Service stopped</string>
+    <plurals name="protocol_google_cast_advertising">
+        <item quantity="one">Advertising %1$d player via mDNS</item>
+        <item quantity="other">Advertising %1$d players via mDNS</item>
+    </plurals>
+
+    <string name="card_bridge_title">Connection Info</string>
+    <string name="card_bridge_endpoint_format">%1$s · Model: %2$s</string>
+    <string name="card_bridge_pending_format">Port %1$d · Model: %2$s</string>
+    <plurals name="card_bridge_players">
+        <item quantity="one">%1$d PLAYER</item>
+        <item quantity="other">%1$d PLAYERS</item>
+    </plurals>
+    <string name="card_bridge_no_players">IDLE</string>
+
+    <string name="card_service_title">Always-On Service</string>
+    <string name="card_service_subtitle">Starts automatically at boot and stays active in the background</string>
+
+    <string name="section_diagnostics">DIAGNOSTICS</string>
+    <string name="log_card_title">Receiver Log</string>
+    <string name="log_card_empty_subtitle">No log entries yet</string>
+    <plurals name="log_card_lines_collapsed">
+        <item quantity="one">%1$d line · Select to show tail</item>
+        <item quantity="other">%1$d lines · Select to show tail</item>
+    </plurals>
+    <plurals name="log_card_lines_expanded">
+        <item quantity="one">%1$d line · Select to hide</item>
+        <item quantity="other">%1$d lines · Select to hide</item>
+    </plurals>
+    <string name="log_pill_show">SHOW</string>
+    <string name="log_pill_hide">HIDE</string>
+    <string name="log_empty_placeholder">Waiting for receiver events…</string>
+</resources>

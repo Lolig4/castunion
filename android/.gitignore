@@ -1,0 +1,16 @@
+# Gradle / Android build artifacts
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.cxx/
+
+# Native libs are produced by cargo-ndk into build/, never committed.
+app/src/main/jniLibs/
+
+# Never commit harvested device-auth material.
+**/certs.json
+
+# Personal local build notes.
+LOCAL_BUILD.md
