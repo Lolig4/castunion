@@ -1,0 +1,12 @@
+[package]
+name = "cast-certs-from-carve"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Emit a vibecast certs.json from cast-replay's carved CKS table (castunion dev tool)"
+
+[dependencies]
+cast-replay.workspace = true
+base64.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true

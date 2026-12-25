@@ -524,6 +524,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cast-certs-from-carve"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "cast-replay",
+ "serde_json",
+]
+
+[[package]]
 name = "cast-registry"
 version = "0.2.2"
 dependencies = [

@@ -32,6 +32,7 @@ members = [
     "crates/crypto-cast-auth",
     "crates/cast-replay",
     "crates/cast-registry",
+    "crates/cast-certs-from-carve",
 ]
 
 [workspace.package]
