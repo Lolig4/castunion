@@ -1808,8 +1808,6 @@ dependencies = [
 [[package]]
 name = "mdns-sd"
 version = "0.21.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6743ed743ff2bada2b8651ef298d3f98addb0b74844f19cdd57137d8bd0219e"
 dependencies = [
  "fastrand",
  "flume",
@@ -3767,6 +3765,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "vibecast-apps-mirroring"
+version = "0.2.2"
+dependencies = [
+ "aes",
+ "async-trait",
+ "bytes",
+ "ctr",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "uuid",
+ "vibecast-sdk",
+]
+
+[[package]]
 name = "vibecast-apps-primevideo"
 version = "0.2.2"
 dependencies = [
@@ -3987,6 +4002,7 @@ dependencies = [
  "uuid",
  "vibecast-apps-dazn",
  "vibecast-apps-default",
+ "vibecast-apps-mirroring",
  "vibecast-apps-primevideo",
  "vibecast-apps-svtplay",
  "vibecast-apps-tv4play",

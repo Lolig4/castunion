@@ -34,6 +34,7 @@ use tokio_util::sync::CancellationToken;
 
 use vibecast_apps_dazn::Dazn;
 use vibecast_apps_default::DefaultMedia;
+use vibecast_apps_mirroring::Mirroring;
 use vibecast_apps_primevideo::PrimeVideo;
 use vibecast_apps_svtplay::SvtPlay;
 use vibecast_apps_tv4play::Tv4Play;
@@ -437,6 +438,7 @@ pub fn install_default_crypto_provider() {
 fn build_app_providers() -> Vec<Arc<dyn AppProvider>> {
     vec![
         Arc::new(DefaultMedia::new()),
+        Arc::new(Mirroring::new()),
         Arc::new(SvtPlay::new()),
         Arc::new(Tv4Play::new()),
         Arc::new(Viaplay::new()),

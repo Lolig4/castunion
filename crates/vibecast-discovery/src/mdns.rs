@@ -233,15 +233,30 @@ pub struct MdnsResponder {
 
 #[cfg(feature = "mdns")]
 impl MdnsResponder {
-    /// Start advertising the base `_googlecast._tcp` service. One instance, one
-    /// daemon — matching how a real Chromecast advertises (senders resolve app
-    /// availability over CastV2, not via mDNS subtypes).
-    pub fn start(advertisement: &CastAdvertisement) -> Result<Self, DiscoveryError> {
-        use mdns_sd::ServiceDaemon;
+    /// Start advertising `_googlecast._tcp` with a subtype for each of `app_ids`:
+    /// Google Play Services lists only receivers with the subtype of the app it wants
+    /// to launch, such as Android's screen mirroring.
+    ///
+    /// `ipv4_only` leaves out IPv6 addresses, for a receiver not listening on them.
+    pub fn start(
+        advertisement: &CastAdvertisement,
+        app_ids: &[&str],
+        ipv4_only: bool,
+    ) -> Result<Self, DiscoveryError> {
+        use mdns_sd::{IfKind, ServiceDaemon};
 
         let daemon = ServiceDaemon::new().map_err(|e| DiscoveryError::Mdns(e.to_string()))?;
+        if ipv4_only {
+            daemon
+                .disable_interface(IfKind::IPv6)
+                .map_err(|e| DiscoveryError::Mdns(e.to_string()))?;
+        }
+        let subtypes: Vec<String> = app_ids
+            .iter()
+            .map(|app_id| format!("_{app_id}._sub.{SERVICE_TYPE}"))
+            .collect();
         daemon
-            .register(service_info(advertisement)?)
+            .register(service_info(advertisement)?.with_subtypes(&subtypes))
             .map_err(|e| DiscoveryError::Mdns(e.to_string()))?;
 
         tracing::info!(

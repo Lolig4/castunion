@@ -101,7 +101,7 @@ fn fake_manifest() -> AppManifest {
         }],
     )
     .expect("fake settings schema");
-    AppManifest::new("fake", &["APP1"], "Fake App", settings)
+    AppManifest::new("fake", &["APP1", "APP2"], "Fake App", settings)
         .with_icon_url("https://example.test/fake.png")
         .with_namespaces(&[FAKE_NS])
 }
@@ -386,6 +386,28 @@ async fn pairing_code_opens_the_app_once_without_a_sender() {
     let transport = launch(&mut harness.client).await;
     assert_eq!(first, format!("code:{transport}"));
     assert_eq!(harness.hub.pairing_code("UNKNOWN").await, None);
+}
+
+#[tokio::test]
+async fn replacing_an_app_first_reports_the_old_one_gone() {
+    let mut harness = setup().await;
+    let first = launch(&mut harness.client).await;
+    send(
+        &mut harness.client,
+        ns::RECEIVER,
+        "receiver-0",
+        r#"{"type":"LAUNCH","requestId":2,"appId":"APP2"}"#,
+    )
+    .await;
+
+    let gone = next_json(&mut harness.client).await;
+    assert_eq!(gone["requestId"], 0);
+    assert!(gone["status"]["applications"]
+        .as_array()
+        .is_none_or(Vec::is_empty));
+    let launched = next_json(&mut harness.client).await;
+    assert_eq!(launched["requestId"], 2);
+    assert_ne!(launched["status"]["applications"][0]["transportId"], first);
 }
 
 #[tokio::test]

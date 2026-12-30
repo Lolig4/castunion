@@ -212,6 +212,13 @@ pub async fn spawn(params: ReceiverParams) -> Result<RunningReceiver, ReceiverEr
         advertise_mdns,
     } = params;
 
+    #[cfg(feature = "mdns")]
+    let app_ids: Vec<&str> = registry
+        .all()
+        .iter()
+        .flat_map(|app| app.manifest.app_ids.iter().copied())
+        .collect();
+
     // Advertisement identity strings, captured before `identity` moves into the hub.
     let adv_name = identity.friendly_name.clone();
     let adv_model = identity.device_model.clone();
@@ -363,7 +370,11 @@ pub async fn spawn(params: ReceiverParams) -> Result<RunningReceiver, ReceiverEr
 
     #[cfg(feature = "mdns")]
     let responder = if advertise_mdns {
-        Some(vibecast_discovery::MdnsResponder::start(&advertisement)?)
+        Some(vibecast_discovery::MdnsResponder::start(
+            &advertisement,
+            &app_ids,
+            bind_host.parse::<std::net::Ipv4Addr>().is_ok(),
+        )?)
     } else {
         None
     };

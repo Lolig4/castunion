@@ -312,10 +312,10 @@ fn build_config(config: ServerConfig) -> (Config, PlatformInputs) {
     let inputs = PlatformInputs {
         data_dir: PathBuf::from(config.data_dir),
         certs_path: PathBuf::from(config.certs_path),
-        // Android/iOS advertise each player's receiver via the native discovery
-        // API using the per-player facts from `on_player_started` — never via
-        // mDNS from Rust.
-        advertise_mdns: false,
+        // Android's `NsdManager` cannot publish the Cast app subtypes before Android 15,
+        // so Rust advertises there; the app must hold a multicast lock. iOS uses its
+        // native API with the per-player facts from `on_player_started`.
+        advertise_mdns: cfg!(target_os = "android"),
         local_ip: config.local_ip.filter(|ip| !ip.trim().is_empty()),
     };
     (platform_config, inputs)

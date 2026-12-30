@@ -14,7 +14,7 @@ name = "vibecast_ffi"
 crate-type = ["cdylib", "lib"]
 
 [dependencies]
-vibecast-platform = { path = "../vibecast-platform" }
+vibecast-platform = { path = "../vibecast-platform", features = ["mdns"] }
 
 tokio = { workspace = true }
 uniffi = { workspace = true }

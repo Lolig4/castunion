@@ -7,7 +7,7 @@ useful functionality cherry-picked. Update the SHA here whenever we re-sync a pa
 | Upstream | Role in CastUnion | Branch | Baseline commit | Date |
 |---|---|---|---|---|
 | [vibecast](https://github.com/emilsvennesson/vibecast) | Backbone: Rust Cast core, UniFFI, Android/Win/Linux builds | `main` | `7ce47afde0dc7f9f80a66aa65719ec4fee5bbe6f` | 2026-12-21 |
-| [castaway](https://github.com/schlarpc/castaway) | Google Cast device-auth (`cast-replay`, `crypto-cast-auth`, `castaway-paths`, `cast-registry`) | `main` | `0cfc7ae8bb65bfc7b08e860176a45178dd322560` | 2026-12-22 |
+| [castaway](https://github.com/schlarpc/castaway) | Google Cast device-auth (`cast-replay`, `crypto-cast-auth`, `castaway-paths`, `cast-registry`), screen mirroring (`vibecast-apps-mirroring` from `proto-cast`), `mdns-sd` patch | `main` | `0cfc7ae8bb65bfc7b08e860176a45178dd322560` | 2026-12-22 |
 | [LeanCast](https://github.com/addozhang/leancast) | UI: dashboard + player OSD (design reference) | `main` | `319fdc34b0552569fe6037e8c44677613c47ca66` | 2026-12-25 |
 | [Hearth](https://github.com/2archiver/Hearth) | UI: wine theme + now-playing (design reference) | `main` | `6e97cd8ad2aa2fa194ad9e32bf85d7f992eb51f9` | 2026-12-24 |
 | [FCast](https://github.com/futo-org/fcast) | UI: QR connect screen (design reference) | `master` | `f5a029b3f147d37515711c4b1d0e97a3ab01cac3` | 2026-12-16 |

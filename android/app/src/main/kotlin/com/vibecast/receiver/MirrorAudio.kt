@@ -1,0 +1,256 @@
+package com.vibecast.receiver
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTimestamp
+import android.media.AudioTrack
+import android.media.MediaCodec
+import android.media.MediaFormat
+import android.util.Log
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+
+/**
+ * Decodes mirrored Opus audio and plays it at the moment it is due.
+ *
+ * The output device runs on its own clock, so the difference between when a sample
+ * will be heard and when it is due is measured all the time. Once it is noticeable,
+ * silence is inserted or audio skipped.
+ */
+class MirrorAudio {
+    private val queue = ArrayBlockingQueue<MirrorFrame>(QUEUE_FRAMES)
+
+    @Volatile
+    private var running = false
+
+    @Volatile
+    private var volume = 1f
+
+    @Volatile
+    private var track: AudioTrack? = null
+
+    private val timestamp = AudioTimestamp()
+    private val silence = ByteArray(SAMPLE_RATE / 100 * FRAME_BYTES)
+    private var framesWritten = 0L
+    private var driftNs = 0.0
+    private var measured = 0
+    private var corrections = 0
+    private var bytesToSkip = 0
+
+    fun start() {
+        if (running) return
+        running = true
+        Thread(::run, "mirror-audio").start()
+    }
+
+    fun offer(frame: MirrorFrame) {
+        if (!running) return
+        while (!queue.offer(frame)) queue.poll()
+    }
+
+    fun setVolume(level: Float) {
+        volume = level
+        track?.setVolume(level)
+    }
+
+    fun release() {
+        running = false
+    }
+
+    private fun run() {
+        var codec: MediaCodec? = null
+        try {
+            codec = createDecoder()
+            val output = createTrack()
+            track = output
+            output.setVolume(volume)
+            output.play()
+            while (running) {
+                queue.poll(POLL_MS, TimeUnit.MILLISECONDS)?.let { decode(codec, it) }
+                drain(codec, output)
+            }
+        } catch (error: IllegalStateException) {
+            Log.w(TAG, "mirrored audio failed", error)
+        } catch (error: java.io.IOException) {
+            Log.w(TAG, "no decoder for mirrored audio", error)
+        } finally {
+            running = false
+            Log.i(TAG, "audio ended: ${framesWritten / SAMPLE_RATE}s played, $corrections corrections")
+            codec?.release()
+            track?.release()
+            track = null
+        }
+    }
+
+    private fun decode(
+        codec: MediaCodec,
+        frame: MirrorFrame,
+    ) {
+        val index = codec.dequeueInputBuffer(CODEC_WAIT_US)
+        if (index < 0) return
+        val buffer = codec.getInputBuffer(index) ?: return
+        buffer.clear()
+        buffer.put(frame.data)
+        codec.queueInputBuffer(index, 0, frame.data.size, frame.dueNs / NS_PER_US, 0)
+    }
+
+    private fun drain(
+        codec: MediaCodec,
+        output: AudioTrack,
+    ) {
+        val info = MediaCodec.BufferInfo()
+        while (running) {
+            val index = codec.dequeueOutputBuffer(info, 0)
+            if (index == MediaCodec.INFO_TRY_AGAIN_LATER) return
+            if (index < 0) continue
+            val pcm = codec.getOutputBuffer(index)
+            if (pcm != null && info.size > 0) {
+                pcm.position(info.offset).limit(info.offset + info.size)
+                play(output, pcm, info.presentationTimeUs * NS_PER_US)
+            }
+            codec.releaseOutputBuffer(index, false)
+        }
+    }
+
+    private fun play(
+        output: AudioTrack,
+        pcm: ByteBuffer,
+        dueNs: Long,
+    ) {
+        // Skipping is one step; measuring in the middle of it would skip twice.
+        if (bytesToSkip > 0) measured = 0
+        val drift = (dueNs - nextSampleHeardAt(output)).toDouble()
+        driftNs = if (measured == 0) drift else driftNs + (drift - driftNs) / SMOOTHING
+        measured++
+        // The first estimate is rough, but far better than starting unaligned.
+        val settled = bytesToSkip == 0 && (framesWritten == 0L || measured >= SMOOTHING)
+        if (settled && abs(driftNs) > MAX_DRIFT_NS) {
+            corrections++
+            measured = 0
+            Log.d(TAG, "audio off by ${(driftNs / NS_PER_MS).toInt()} ms; realigning")
+            if (driftNs > 0) {
+                writeSilence(output, driftNs.toLong().coerceAtMost(NS_PER_S))
+            } else {
+                bytesToSkip = (-driftNs / NS_PER_S * SAMPLE_RATE).toInt() * FRAME_BYTES
+            }
+        }
+        val skipped = minOf(bytesToSkip, pcm.remaining())
+        bytesToSkip -= skipped
+        pcm.position(pcm.position() + skipped)
+        if (pcm.hasRemaining()) write(output, pcm)
+    }
+
+    /** When the next sample written will leave the speaker. */
+    private fun nextSampleHeardAt(output: AudioTrack): Long {
+        val now = System.nanoTime()
+        val heardAt =
+            if (output.getTimestamp(timestamp) && timestamp.framePosition > 0) {
+                timestamp.nanoTime + framesToNs(framesWritten - timestamp.framePosition)
+            } else {
+                val played = output.playbackHeadPosition.toLong() and 0xffffffffL
+                now + framesToNs(framesWritten - played) + DEFAULT_LATENCY_NS
+            }
+        // An empty buffer cannot play in the past.
+        return maxOf(heardAt, now)
+    }
+
+    private fun writeSilence(
+        output: AudioTrack,
+        durationNs: Long,
+    ) {
+        var bytes = (durationNs * SAMPLE_RATE / NS_PER_S).toInt() * FRAME_BYTES
+        while (bytes > 0 && running) {
+            val size = minOf(bytes, silence.size)
+            write(output, ByteBuffer.wrap(silence, 0, size))
+            bytes -= size
+        }
+    }
+
+    private fun write(
+        output: AudioTrack,
+        pcm: ByteBuffer,
+    ) {
+        val written = output.write(pcm, pcm.remaining(), AudioTrack.WRITE_BLOCKING)
+        check(written >= 0) { "audio output error $written" }
+        framesWritten += written / FRAME_BYTES
+    }
+
+    private fun framesToNs(frames: Long): Long = frames * NS_PER_S / SAMPLE_RATE
+
+    private fun createDecoder(): MediaCodec {
+        val header =
+            ByteBuffer
+                .allocate(OPUS_HEADER_SIZE)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .put("OpusHead".toByteArray())
+                .put(1) // version
+                .put(CHANNELS.toByte())
+                .putShort(0) // pre-skip
+                .putInt(SAMPLE_RATE)
+                .putShort(0) // gain
+                .put(0) // mapping family
+        header.flip()
+        val format =
+            MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, SAMPLE_RATE, CHANNELS).apply {
+                setByteBuffer("csd-0", header)
+                setByteBuffer("csd-1", nanoseconds(0))
+                setByteBuffer("csd-2", nanoseconds(OPUS_PREROLL_NS))
+            }
+        return MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_OPUS).apply {
+            configure(format, null, null, 0)
+            start()
+        }
+    }
+
+    private fun nanoseconds(value: Long): ByteBuffer {
+        val buffer = ByteBuffer.allocate(Long.SIZE_BYTES).order(ByteOrder.nativeOrder()).putLong(value)
+        buffer.flip()
+        return buffer
+    }
+
+    private fun createTrack(): AudioTrack {
+        val format =
+            AudioFormat
+                .Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(SAMPLE_RATE)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                .build()
+        val minimum =
+            AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
+        return AudioTrack
+            .Builder()
+            .setAudioAttributes(
+                AudioAttributes
+                    .Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                    .build(),
+            ).setAudioFormat(format)
+            .setBufferSizeInBytes(maxOf(minimum, BUFFER_BYTES))
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+    }
+
+    private companion object {
+        const val TAG = "vibecast-mirror"
+        const val SAMPLE_RATE = 48_000
+        const val CHANNELS = 2
+        const val FRAME_BYTES = CHANNELS * 2
+        const val BUFFER_BYTES = SAMPLE_RATE / 4 * FRAME_BYTES
+        const val QUEUE_FRAMES = 64
+        const val POLL_MS = 20L
+        const val CODEC_WAIT_US = 10_000L
+        const val SMOOTHING = 16
+        const val MAX_DRIFT_NS = 40_000_000.0
+        const val DEFAULT_LATENCY_NS = 120_000_000L
+        const val OPUS_HEADER_SIZE = 19
+        const val OPUS_PREROLL_NS = 80_000_000L
+        const val NS_PER_US = 1_000L
+        const val NS_PER_MS = 1_000_000.0
+        const val NS_PER_S = 1_000_000_000L
+    }
+}

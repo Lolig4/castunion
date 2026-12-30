@@ -2,6 +2,7 @@
 # focused crates (protocol, transport, discovery, bridge, runtime, apps, CLI).
 [workspace]
 resolver = "2"
+exclude = ["vendor"]
 members = [
     "crates/vibecast-proto",
     "crates/vibecast-security",
@@ -13,6 +14,7 @@ members = [
     "crates/vibecast-bridge",
     "crates/vibecast-sdk",
     "crates/vibecast-apps-default",
+    "crates/vibecast-apps-mirroring",
     "crates/vibecast-apps-svtplay",
     "crates/vibecast-apps-tv4play",
     "crates/vibecast-apps-viaplay",
@@ -179,3 +181,7 @@ unwrap_used = "warn"
 [profile.release]
 strip = true
 lto = "thin"
+
+# Several DNS-SD subtypes per service, see vendor/README.md.
+[patch.crates-io]
+mdns-sd = { path = "vendor/mdns-sd" }

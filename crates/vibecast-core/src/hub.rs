@@ -108,6 +108,10 @@ impl PlaybackController for HubPlaybackController {
     async fn stop(&self) {
         self.send(AppPlaybackCommand::Stop).await;
     }
+
+    async fn exit(&self) {
+        self.send(AppPlaybackCommand::Exit).await;
+    }
 }
 
 impl HubPlaybackController {
@@ -156,6 +160,7 @@ enum AppPlaybackCommand {
     Pause,
     Seek(f64),
     Stop,
+    Exit,
 }
 
 /// The (spawned) result of resolving media for one LOAD request.
@@ -636,8 +641,14 @@ impl DeviceHub {
         }
 
         // LAUNCH replaces the current app: stop existing sessions first.
-        for session_id in self.sessions.keys().cloned().collect::<Vec<_>>() {
-            self.stop_session(&session_id).await;
+        if !self.sessions.is_empty() {
+            for session_id in self.sessions.keys().cloned().collect::<Vec<_>>() {
+                self.stop_session(&session_id).await;
+            }
+            // Senders must see the old app gone before the new one appears: Chrome
+            // otherwise drops the session it has just launched.
+            let status = self.receiver_status(0);
+            self.broadcast(RECEIVER_0, ns::RECEIVER, &status).await;
         }
 
         let session_id = Uuid::new_v4().to_string();
@@ -1126,6 +1137,11 @@ impl DeviceHub {
             AppPlaybackCommand::Pause => self.pause(&session_id, 0).await,
             AppPlaybackCommand::Seek(position) => self.seek(&session_id, 0, position).await,
             AppPlaybackCommand::Stop => self.stop_playback(&session_id, 0).await,
+            AppPlaybackCommand::Exit => {
+                self.stop_session(&session_id).await;
+                let status = self.receiver_status(0);
+                self.broadcast(RECEIVER_0, ns::RECEIVER, &status).await;
+            }
         }
     }
 

@@ -47,6 +47,10 @@ pub trait PlaybackController: Send + Sync {
     async fn seek(&self, position: f64);
     /// Stop playback and clear the current media.
     async fn stop(&self);
+    /// Close the app, as if a sender had stopped it.
+    async fn exit(&self) {
+        self.stop().await;
+    }
 }
 
 struct NoopPlaybackController;

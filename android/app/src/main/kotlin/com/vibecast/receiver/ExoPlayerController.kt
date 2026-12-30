@@ -58,7 +58,7 @@ class ExoPlayerController(
     private val uiListeners = CopyOnWriteArrayList<PlaybackUiListener>()
 
     @Volatile
-    private var player: ExoPlayer? = null
+    private var player: Player? = null
 
     @Volatile
     private var released = false
@@ -253,6 +253,11 @@ class ExoPlayerController(
                 "drm=${stream.drm?.system ?: "none"}",
         )
 
+        if (stream.contentType == MirrorPlayer.CONTENT_TYPE) {
+            startMirroringOnMain(stream.url)
+            return
+        }
+
         val drmResult = PlayerMediaSourceFactory.buildDrmConfiguration(stream.drm)
         if (drmResult.errorCode != null) {
             if (index + 1 < media.streams.size) {
@@ -278,6 +283,15 @@ class ExoPlayerController(
         exo.setMediaSource(mediaSource, startMs)
         exo.playWhenReady = media.autoplay
         exo.prepare()
+    }
+
+    private fun startMirroringOnMain(url: String) {
+        player?.release()
+        val mirror = MirrorPlayer(url)
+        player = mirror
+        mirror.addListener(playerListener)
+        mirror.volume = if (muted) 0f else volumeLevel
+        mirror.prepare()
     }
 
     private fun handlePlayOnMain(sessionId: String) {
@@ -327,8 +341,15 @@ class ExoPlayerController(
         idleReason: CastIdleReason,
     ) {
         mainHandler.removeCallbacks(stateTicker)
-        player?.stop()
-        player?.clearMediaItems()
+        player?.let { active ->
+            if (active is ExoPlayer) {
+                active.stop()
+                active.clearMediaItems()
+            } else {
+                active.release()
+                player = null
+            }
+        }
         activeSessionId = null
         activeMedia = null
         lastStateKey = ""
@@ -348,7 +369,8 @@ class ExoPlayerController(
     }
 
     private fun obtainPlayer(): ExoPlayer =
-        player ?: buildPlayer().also { created ->
+        player as? ExoPlayer ?: buildPlayer().also { created ->
+            player?.release()
             player = created
         }
 

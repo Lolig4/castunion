@@ -15,6 +15,7 @@ from. The legally binding notices and the full license texts are in
 | --- | --- | --- | --- |
 | Backbone: Rust CastV2 core (`vibecast-proto`, `vibecast-cast`, `vibecast-messages`, `vibecast-security`, `vibecast-discovery`), player bridge (`vibecast-bridge`, `vibecast-player-api`), runtime (`vibecast-core`, `vibecast-receiver`, `vibecast-platform`), apps/SDK (`vibecast-sdk`, `vibecast-apps-*`), settings (`vibecast-settings`), CLI desktop server (`vibecast-cli`), UniFFI facades (`vibecast-ffi`, `vibecast-primitives-ffi`) | **vibecast** | Nils Emil Svensson | MIT |
 | Google Cast device authentication: `cast-replay` (credential resolution, cache, rotation), `crypto-cast-auth` (device-auth signing), `castaway-paths`, `cast-registry` | **castaway** | Chaz Schlarp | MIT |
+| Screen mirroring: `vibecast-apps-mirroring` (`offer`, `rtp`, `rtcp`, `receiver`, `stream`), subtype patch for the vendored `mdns-sd` (`vendor/`) | **castaway** (`proto-cast`) | Chaz Schlarp | MIT |
 | UI: dashboard, player OSD (Android frontend) | **LeanCast** | addozhang | Apache-2.0 |
 | UI: theme ("wine" palette), now-playing screen (Android frontend) | **Hearth** | 2archiver | Apache-2.0 |
 | UI: QR-code connect screen concept | **FCast** | FUTO | MIT |
