@@ -309,6 +309,18 @@ struct Session {
     coordinator: Coordinator,
     /// Ordered mailbox for this session's app callbacks (run off the hub task).
     jobs: mpsc::Sender<AppJob>,
+    /// Whether a Cast sender uses this session, rather than the hub alone.
+    requested: bool,
+    /// Whether senders were last told about this session.
+    listed: bool,
+}
+
+impl Session {
+    /// Senders show a listed app in place of the receiver's name, so one that was
+    /// opened in the background or left behind idle is kept from them.
+    fn in_use(&self) -> bool {
+        self.requested || self.coordinator.player_state != PlayerState::Idle
+    }
 }
 
 /// Construction parameters for the hub.
@@ -356,6 +368,8 @@ pub struct DeviceHub {
     subscriptions: HashSet<(u64, String, String)>,
     /// session id (== transport id) -> session.
     sessions: HashMap<String, Session>,
+    /// App id reopened in the background whenever nothing else runs.
+    background_app: Option<String>,
     self_tx: mpsc::Sender<HubEvent>,
     events: Option<mpsc::Receiver<HubEvent>>,
 }
@@ -381,6 +395,7 @@ impl DeviceHub {
             connections: HashMap::new(),
             subscriptions: HashSet::new(),
             sessions: HashMap::new(),
+            background_app: None,
             self_tx: tx,
             events: Some(rx),
         }
@@ -415,8 +430,15 @@ impl DeviceHub {
                 self.connections.insert(handle.id(), handle);
             }
             HubEvent::Server(ServerEvent::Disconnected { id, .. }) => {
-                self.subscriptions.retain(|(conn, _, _)| *conn != id);
                 self.connections.remove(&id);
+                let (gone, kept) = std::mem::take(&mut self.subscriptions)
+                    .into_iter()
+                    .partition(|(conn, _, _)| *conn == id);
+                self.subscriptions = kept;
+                let gone: HashSet<(u64, String, String)> = gone;
+                for (_, _, transport) in gone {
+                    self.on_sender_left(&transport).await;
+                }
             }
             HubEvent::Server(ServerEvent::Message { handle, message }) => {
                 self.on_message(&handle, message).await;
@@ -531,6 +553,7 @@ impl DeviceHub {
                 self.stop_session(&r.session_id).await;
                 let response = self.receiver_status(r.request_id);
                 self.broadcast(RECEIVER_0, ns::RECEIVER, &response).await;
+                self.reopen_background_app().await;
             }
             ReceiverRequest::SetVolume(r) => {
                 self.volume.apply_update(&r.volume);
@@ -544,15 +567,49 @@ impl DeviceHub {
     }
 
     async fn on_open_if_idle(&mut self, app_id: &str) {
+        self.background_app = Some(app_id.to_string());
+        self.reopen_background_app().await;
+    }
+
+    async fn reopen_background_app(&mut self) {
         if !self.sessions.is_empty() {
             return;
         }
+        let Some(app_id) = self.background_app.clone() else {
+            return;
+        };
         if let Err(reason) = self
-            .launch_app(app_id, LaunchCredentials::default(), 0)
+            .launch_app(&app_id, LaunchCredentials::default(), None)
             .await
         {
             tracing::warn!(%app_id, reason, "cannot open app");
         }
+    }
+
+    /// Tell senders when a background app came into use or fell idle again.
+    async fn update_listing(&mut self, session_id: &str) {
+        let Some(session) = self.sessions.get_mut(session_id) else {
+            return;
+        };
+        let in_use = session.in_use();
+        if session.listed == in_use {
+            return;
+        }
+        session.listed = in_use;
+        let status = self.receiver_status(0);
+        self.broadcast(RECEIVER_0, ns::RECEIVER, &status).await;
+    }
+
+    /// A sender closed its connection to `transport`.
+    async fn on_sender_left(&mut self, transport: &str) {
+        if self.subscriptions.iter().any(|(_, _, t)| t == transport) {
+            return;
+        }
+        let Some(session) = self.sessions.get_mut(transport) else {
+            return;
+        };
+        session.requested = false;
+        self.update_listing(transport).await;
     }
 
     async fn on_pairing_code(
@@ -561,13 +618,15 @@ impl DeviceHub {
         reply: tokio::sync::oneshot::Sender<Option<String>>,
     ) {
         if let Err(reason) = self
-            .launch_app(app_id, LaunchCredentials::default(), 0)
+            .launch_app(app_id, LaunchCredentials::default(), None)
             .await
         {
             tracing::warn!(%app_id, reason, "cannot open app for pairing");
             let _ = reply.send(None);
             return;
         }
+        // A phone linked by the code expects to find the app open.
+        self.background_app = Some(app_id.to_string());
         let Some(session) = self.sessions.values().find(|s| s.app_id == app_id) else {
             let _ = reply.send(None);
             return;
@@ -592,7 +651,7 @@ impl DeviceHub {
             credentials_type,
         };
         if let Err(reason) = self
-            .launch_app(&request.app_id, credentials, request.request_id)
+            .launch_app(&request.app_id, credentials, Some(request.request_id))
             .await
         {
             let response = LaunchErrorResponse::new(request.request_id, reason);
@@ -603,11 +662,13 @@ impl DeviceHub {
 
     /// Launch `app_id`, or join it if it is already running, and broadcast the
     /// resulting status. The error is the reason reported to a sender.
+    ///
+    /// Without a sender's `request_id` the app opens in the background.
     async fn launch_app(
         &mut self,
         app_id: &str,
         credentials: LaunchCredentials,
-        request_id: i64,
+        request_id: Option<i64>,
     ) -> Result<(), &'static str> {
         let Some(registered) = self.registry.get(app_id) else {
             tracing::warn!(%app_id, "LAUNCH_ERROR: app not registered");
@@ -629,12 +690,13 @@ impl DeviceHub {
 
         // Like a Chromecast, re-launching the running app joins it instead of
         // restarting it, so a reconnecting sender resumes the same session.
-        if self
-            .sessions
-            .values()
-            .any(|session| session.app_id == app_id)
-        {
+        if let Some(session) = self.sessions.values_mut().find(|s| s.app_id == app_id) {
+            let Some(request_id) = request_id else {
+                return Ok(());
+            };
             tracing::info!(%app_id, "app already running; joining session");
+            session.requested = true;
+            session.listed = true;
             let response = self.receiver_status(request_id);
             self.broadcast(RECEIVER_0, ns::RECEIVER, &response).await;
             return Ok(());
@@ -642,13 +704,16 @@ impl DeviceHub {
 
         // LAUNCH replaces the current app: stop existing sessions first.
         if !self.sessions.is_empty() {
+            let listed = self.sessions.values().any(|session| session.listed);
             for session_id in self.sessions.keys().cloned().collect::<Vec<_>>() {
                 self.stop_session(&session_id).await;
             }
             // Senders must see the old app gone before the new one appears: Chrome
             // otherwise drops the session it has just launched.
-            let status = self.receiver_status(0);
-            self.broadcast(RECEIVER_0, ns::RECEIVER, &status).await;
+            if listed {
+                let status = self.receiver_status(0);
+                self.broadcast(RECEIVER_0, ns::RECEIVER, &status).await;
+            }
         }
 
         let session_id = Uuid::new_v4().to_string();
@@ -726,11 +791,15 @@ impl DeviceHub {
                 ..self.volume.clone()
             }),
             jobs: jobs_tx,
+            requested: request_id.is_some(),
+            listed: request_id.is_some(),
         };
         self.sessions.insert(session_id, session);
 
-        let response = self.receiver_status(request_id);
-        self.broadcast(RECEIVER_0, ns::RECEIVER, &response).await;
+        if let Some(request_id) = request_id {
+            let response = self.receiver_status(request_id);
+            self.broadcast(RECEIVER_0, ns::RECEIVER, &response).await;
+        }
         Ok(())
     }
 
@@ -761,6 +830,7 @@ impl DeviceHub {
         let applications: Vec<ApplicationStatus> = self
             .sessions
             .iter()
+            .filter(|(_, session)| session.listed)
             .map(|(session_id, session)| {
                 let sender_connected = self
                     .subscriptions
@@ -812,6 +882,10 @@ impl DeviceHub {
                 Ok(ConnectionMessage::Connect(_)) => {
                     self.subscriptions
                         .insert((conn_id, source.clone(), transport.clone()));
+                    if let Some(session) = self.sessions.get_mut(&transport) {
+                        session.requested = true;
+                    }
+                    self.update_listing(&transport).await;
                     let (ctx, response, jobs) = match self.sessions.get(&transport) {
                         Some(session) => (
                             self.callback_context(session, Some((conn_id, source.clone()))),
@@ -830,7 +904,9 @@ impl DeviceHub {
                         .await;
                 }
                 _ => {
-                    self.subscriptions.remove(&(conn_id, source, transport));
+                    let subscription = (conn_id, source, transport);
+                    self.subscriptions.remove(&subscription);
+                    self.on_sender_left(&subscription.2).await;
                 }
             },
             ns::MEDIA => {
@@ -1024,6 +1100,7 @@ impl DeviceHub {
         }
         self.unregister_proxies(session_id);
         self.notify_app(session_id).await;
+        self.update_listing(session_id).await;
     }
 
     async fn media_load(
@@ -1141,6 +1218,7 @@ impl DeviceHub {
                 self.stop_session(&session_id).await;
                 let status = self.receiver_status(0);
                 self.broadcast(RECEIVER_0, ns::RECEIVER, &status).await;
+                self.reopen_background_app().await;
             }
         }
     }
@@ -1183,6 +1261,7 @@ impl DeviceHub {
             }
             None => return,
         };
+        self.update_listing(session_id).await;
         self.broadcast(session_id, ns::MEDIA, &loading).await;
         self.broadcast(session_id, ns::MEDIA, &buffering).await;
 
@@ -1272,6 +1351,7 @@ impl DeviceHub {
             .await;
         self.broadcast(session_id, ns::MEDIA, &status).await;
         self.notify_app(session_id).await;
+        self.update_listing(session_id).await;
     }
 
     // -- player reports ---------------------------------------------------
@@ -1365,6 +1445,7 @@ impl DeviceHub {
         }
         self.broadcast(session_id, ns::MEDIA, &response).await;
         self.notify_app(session_id).await;
+        self.update_listing(session_id).await;
     }
 
     // -- helpers ------------------------------------------------------------

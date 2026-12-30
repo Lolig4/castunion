@@ -422,6 +422,61 @@ async fn open_if_idle_opens_the_app_but_keeps_a_running_one() {
     );
 }
 
+async fn applications(client: &mut Framed<DuplexStream, CastCodec>, request_id: i64) -> usize {
+    let request = format!(r#"{{"type":"GET_STATUS","requestId":{request_id}}}"#);
+    send(client, ns::RECEIVER, "receiver-0", &request).await;
+    loop {
+        let status = next_json(client).await;
+        if status["requestId"] == request_id {
+            return status["status"]["applications"]
+                .as_array()
+                .map_or(0, Vec::len);
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_background_app_is_listed_only_while_a_sender_uses_it() {
+    let mut harness = setup().await;
+    harness.hub.open_if_idle("APP1").await.expect("hub");
+    assert_eq!(applications(&mut harness.client, 50).await, 0);
+
+    let transport = launch(&mut harness.client).await;
+    assert_eq!(applications(&mut harness.client, 51).await, 1);
+
+    for message in [r#"{"type":"CONNECT"}"#, r#"{"type":"CLOSE"}"#] {
+        send(&mut harness.client, ns::CONNECTION, &transport, message).await;
+    }
+    assert_eq!(applications(&mut harness.client, 52).await, 0);
+    // It is still open for phones linked by a code.
+    assert_eq!(
+        harness.hub.pairing_code("APP1").await,
+        Some(format!("code:{transport}"))
+    );
+}
+
+#[tokio::test]
+async fn the_background_app_returns_once_another_app_ends() {
+    let mut harness = setup().await;
+    harness.hub.open_if_idle("APP2").await.expect("hub");
+    let transport = launch(&mut harness.client).await;
+    let stop = format!(r#"{{"type":"STOP","requestId":8,"sessionId":"{transport}"}}"#);
+    send(&mut harness.client, ns::RECEIVER, "receiver-0", &stop).await;
+    assert_eq!(applications(&mut harness.client, 53).await, 0);
+
+    // Launching it now joins the session already there: no "app gone" in between.
+    send(
+        &mut harness.client,
+        ns::RECEIVER,
+        "receiver-0",
+        r#"{"type":"LAUNCH","requestId":9,"appId":"APP2"}"#,
+    )
+    .await;
+    let joined = next_json(&mut harness.client).await;
+    assert_eq!(joined["requestId"], 9);
+    assert_eq!(joined["status"]["applications"][0]["appId"], "APP2");
+}
+
 #[tokio::test]
 async fn unavailable_app_settings_return_launch_error() {
     let service = SettingsService::new(
