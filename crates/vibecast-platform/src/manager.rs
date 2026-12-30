@@ -2,7 +2,7 @@
 //!
 //! The [`PlayerManager`] consumes [`PlayerEvent`]s from the shared player bridge
 //! and, for each player that registers, spins up a dedicated Cast receiver with
-//! its own identity (`<name> [vibecast]`), stable installation-scoped device id,
+//! its own identity (`<name> [CastUnion]`), stable installation-scoped device id,
 //! dynamically-assigned ports, and the player's reported capabilities. When a
 //! player disconnects its receiver is torn down (ephemeral lifecycle). The
 //! manager also owns the single certificate-rotation loop, hot-swapping every
@@ -36,7 +36,7 @@ use vibecast_settings::PlayerSettings;
 pub struct PlayerStarted {
     /// The player's stable id (from its registration).
     pub player_id: String,
-    /// The advertised friendly name (`<reported name> [vibecast]`).
+    /// The advertised friendly name (`<reported name> [CastUnion]`).
     pub name: String,
     /// mDNS service instance label.
     pub instance_name: String,
@@ -207,7 +207,7 @@ impl PlayerManager {
         }
 
         let device_id = player_device_id(&self.config.installation_id, &player_id);
-        let friendly_name = format!("{} [vibecast]", registration.name);
+        let friendly_name = format!("{} [CastUnion]", registration.name);
         let eureka_identity = self.eureka_identity(&friendly_name, &device_id);
 
         let params = ReceiverParams {

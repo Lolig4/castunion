@@ -59,7 +59,7 @@ pub struct Config {
 /// `[device]` section.
 ///
 /// The per-player friendly name and output resolution are no longer configured
-/// here: each player supplies its own name (vibecast appends `[vibecast]`) and
+/// here: each player supplies its own name (vibecast appends `[CastUnion]`) and
 /// its capabilities (including max resolution) when it registers.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]

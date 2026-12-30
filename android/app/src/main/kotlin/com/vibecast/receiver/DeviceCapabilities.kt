@@ -46,7 +46,7 @@ object DeviceCapabilities {
 
     private val STANDARD_FRAME_RATES = listOf(24, 25, 30, 50, 60)
 
-    /** Resolves a human-readable player name such as `SHIELD Android TV (TV)`. */
+    /** Resolves a human-readable player name such as `SHIELD Android TV`. */
     fun friendlyPlayerName(context: Context): String {
         val globalName =
             runCatching {
@@ -56,11 +56,9 @@ object DeviceCapabilities {
                         AndroidSettings.Global.DEVICE_NAME,
                     )?.trim()
             }.getOrNull()
-        val base =
-            globalName?.takeIf { it.isNotEmpty() }
-                ?: Build.MODEL?.trim()?.takeIf { it.isNotEmpty() }
-                ?: context.getString(R.string.app_name)
-        return if (base.endsWith("(TV)", ignoreCase = true)) base else "$base (TV)"
+        return globalName?.takeIf { it.isNotEmpty() }
+            ?: Build.MODEL?.trim()?.takeIf { it.isNotEmpty() }
+            ?: context.getString(R.string.app_name)
     }
 
     /** Probes decoders, DRM security level, display resolution, HDR, and HDCP. */

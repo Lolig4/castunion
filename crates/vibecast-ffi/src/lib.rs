@@ -142,7 +142,7 @@ pub enum CallbackError {
 #[uniffi::export(with_foreign)]
 pub trait ReceiverObserver: Send + Sync {
     /// A player registered and its receiver bound ports; register it for
-    /// discovery under `name` (already suffixed `... [vibecast]`).
+    /// discovery under `name` (already suffixed `... [CastUnion]`).
     fn on_player_started(&self, started: PlayerStartedInfo) -> Result<(), CallbackError>;
     /// A player disconnected; unregister its receiver from discovery.
     fn on_player_stopped(&self, player_id: String) -> Result<(), CallbackError>;
