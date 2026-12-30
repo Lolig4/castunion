@@ -962,9 +962,14 @@ minBufferTime=\"PT1.5S\" mediaPresentationDuration=\"PT{:.3}S\">",
     );
     out.push_str("<Period>\n");
 
+    // AdaptationSet ids are unsigned integers in the DASH schema; ExoPlayer
+    // rejects the whole manifest over a non-numeric one.
+    let audio_base = 1;
+    let text_base = audio_base + audio_groups.len();
+
     let _ = writeln!(
         out,
-        "<AdaptationSet id=\"video\" contentType=\"video\" mimeType=\"{}\" \
+        "<AdaptationSet id=\"0\" contentType=\"video\" mimeType=\"{}\" \
 subsegmentAlignment=\"true\" startWithSAP=\"1\">",
         video_reps[0].container
     );
@@ -1014,7 +1019,8 @@ subsegmentAlignment=\"true\" startWithSAP=\"1\">",
         let first = group.reps[0];
         let _ = writeln!(
             out,
-            "<AdaptationSet id=\"audio-{index}\" contentType=\"audio\" mimeType=\"{}\" lang=\"{}\" startWithSAP=\"1\">",
+            "<AdaptationSet id=\"{}\" contentType=\"audio\" mimeType=\"{}\" lang=\"{}\" startWithSAP=\"1\">",
+            audio_base + index,
             first.container,
             xml_escape_attr(&group.language),
         );
@@ -1084,7 +1090,8 @@ schemeIdUri=\"urn:mpeg:dash:23003:3:audio_channel_configuration:2011\" value=\"{
         };
         let _ = writeln!(
             out,
-            "<AdaptationSet id=\"text-{index}\" contentType=\"text\" mimeType=\"text/vtt\" lang=\"{}\">",
+            "<AdaptationSet id=\"{}\" contentType=\"text\" mimeType=\"text/vtt\" lang=\"{}\">",
+            text_base + index,
             xml_escape_attr(&language),
         );
         let _ = writeln!(
@@ -1672,6 +1679,12 @@ mod tests {
         assert!(manifest.contains("codecs=\"vp9\""));
         assert!(!manifest.contains("av01"));
         assert!(manifest.contains("<Label>English</Label>"));
+        let set_ids: Vec<u32> = manifest
+            .split("<AdaptationSet id=\"")
+            .skip(1)
+            .map(|rest| rest.split('"').next().unwrap().parse().unwrap())
+            .collect();
+        assert_eq!(set_ids, [0, 1, 2]);
         assert_eq!(media.title.as_deref(), Some("Example"));
         assert_eq!(media.subtitle.as_deref(), Some("Channel"));
         assert!((media.duration.unwrap() - 213.04).abs() < 0.001);
