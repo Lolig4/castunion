@@ -704,7 +704,7 @@ private fun HomeScreenTvPreview() {
             state =
                 DashboardUiState(
                     deviceName = "Living Room TV",
-                    castModel = "Chromecast",
+                    castModel = "CastUnion",
                     playerPort = 8010,
                     status =
                         ReceiverStatus(

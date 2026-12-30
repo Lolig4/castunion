@@ -81,7 +81,7 @@ pub struct DeviceConfig {
 impl Default for DeviceConfig {
     fn default() -> Self {
         Self {
-            model: "Chromecast".into(),
+            model: "CastUnion".into(),
             manufacturer: "Google Inc.".into(),
             locale: "en-US".into(),
             country_code: "US".into(),
@@ -224,7 +224,7 @@ mod tests {
     #[test]
     fn empty_config_is_all_defaults() {
         let config: Config = toml::from_str("").unwrap();
-        assert_eq!(config.device.model, "Chromecast");
+        assert_eq!(config.device.model, "CastUnion");
         assert_eq!(config.network.player_port, 8010);
         assert_eq!(config.volume.level, 1.0);
         assert!(config.cast.user_agent.contains("CrKey"));

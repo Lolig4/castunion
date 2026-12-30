@@ -425,7 +425,7 @@ mod tests {
         ServerConfig {
             data_dir: "/tmp/vibecast-ffi-test".to_owned(),
             certs_path: "/tmp/vibecast-ffi-test/certs.json".to_owned(),
-            model: "Chromecast".to_owned(),
+            model: "CastUnion".to_owned(),
             bind_host: "127.0.0.1".to_owned(),
             player_port: 9010,
             local_ip: None,
@@ -435,7 +435,7 @@ mod tests {
     #[test]
     fn build_config_maps_fields_and_forces_no_mdns() {
         let (config, inputs) = build_config(base_config());
-        assert_eq!(config.device.model, "Chromecast");
+        assert_eq!(config.device.model, "CastUnion");
         assert_eq!(config.network.player_port, 9010);
         assert!(!inputs.advertise_mdns);
         assert_eq!(inputs.local_ip, None);

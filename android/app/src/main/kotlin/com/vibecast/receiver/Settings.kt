@@ -51,7 +51,7 @@ class Settings(
         const val KEY_NATIVE_PLAYER_ID = "native_player_id"
         const val KEY_YOUTUBE_LINKED = "youtube_linked"
 
-        const val DEFAULT_MODEL = "Chromecast"
+        const val DEFAULT_MODEL = "CastUnion"
         const val DEFAULT_PLAYER_PORT = 8010
     }
 }
