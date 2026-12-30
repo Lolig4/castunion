@@ -10,6 +10,7 @@
 
 #![forbid(unsafe_code)]
 
+mod audio;
 mod clock;
 mod error;
 mod link;
@@ -180,10 +181,7 @@ impl MirroringSession {
 
         let token = uuid::Uuid::new_v4().simple().to_string();
         let url = format!("tcp://127.0.0.1:{}/{token}", listener.local_addr()?.port());
-        let codecs = json!({
-            "video": config.video.codec.name(),
-            "audio": config.audio.as_ref().map(|audio| audio.codec.name()),
-        });
+        let codecs = json!({ "video": config.video.codec.name() });
         let (link, serve) = link::open(listener, token, Bytes::from(codecs.to_string()));
         let stream = MirrorStream::new(socket, &config, link);
         let receive = async move {
@@ -281,7 +279,7 @@ mod tests {
         player.write_all(greeting.as_bytes()).await.expect("token");
         let (kind, _, _, codecs) = read_packet(&mut player).await;
         assert_eq!(kind, KIND_CONFIG);
-        assert_eq!(codecs, br#"{"audio":null,"video":"h264"}"#);
+        assert_eq!(codecs, br#"{"video":"h264"}"#);
 
         let sender = UdpSocket::bind("127.0.0.1:0").await.expect("sender");
         sender

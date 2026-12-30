@@ -4,7 +4,8 @@
 //! newline, and then reads packets: an 18-byte big-endian header of kind (`u8`), flags
 //! (`u8`, bit 0 = key frame), due time (`i64`, microseconds from now until the frame
 //! should be shown or heard), a reserved `u32` and the payload length (`u32`),
-//! followed by the payload. The first packet names the codecs as JSON. The player may
+//! followed by the payload. The first packet names the video codec as JSON, and one with
+//! the audio format precedes the first audio frame and any change of it. The player may
 //! send [`REQUEST_KEY_FRAME`] at any time.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,6 +21,7 @@ use tokio::time::Instant;
 pub const KIND_CONFIG: u8 = 0;
 pub const KIND_VIDEO: u8 = 1;
 pub const KIND_AUDIO: u8 = 2;
+pub const KIND_AUDIO_FORMAT: u8 = 3;
 pub const HEADER_LEN: usize = 18;
 pub const REQUEST_KEY_FRAME: u8 = b'K';
 
@@ -33,6 +35,8 @@ pub struct Packet {
     pub key_frame: bool,
     pub due: Instant,
     pub payload: Bytes,
+    /// The audio format this frame needs; the player is told when it changes.
+    pub audio_format: Option<Bytes>,
 }
 
 /// The receive loop's end of the player connection.
@@ -150,12 +154,8 @@ async fn relay(
     requests: &mpsc::Sender<()>,
 ) -> bool {
     let (mut reader, mut writer) = stream.into_split();
-    let greeting = Packet {
-        kind: KIND_CONFIG,
-        key_frame: false,
-        due: Instant::now(),
-        payload: config.clone(),
-    };
+    let greeting = announcement(KIND_CONFIG, config.clone());
+    let mut audio_format = None;
     if write_packet(&mut writer, &greeting).await.is_err() {
         return true;
     }
@@ -164,6 +164,14 @@ async fn relay(
         tokio::select! {
             packet = queue.recv() => {
                 let Some(packet) = packet else { return false; };
+                if packet.audio_format.is_some() && packet.audio_format != audio_format {
+                    audio_format.clone_from(&packet.audio_format);
+                    let format = audio_format.clone().unwrap_or_default();
+                    let packet = announcement(KIND_AUDIO_FORMAT, format);
+                    if write_packet(&mut writer, &packet).await.is_err() {
+                        return true;
+                    }
+                }
                 if write_packet(&mut writer, &packet).await.is_err() {
                     return true;
                 }
@@ -176,6 +184,16 @@ async fn relay(
                 Ok(0) | Err(_) => return true,
             },
         }
+    }
+}
+
+fn announcement(kind: u8, payload: Bytes) -> Packet {
+    Packet {
+        kind,
+        key_frame: false,
+        due: Instant::now(),
+        payload,
+        audio_format: None,
     }
 }
 

@@ -17,6 +17,14 @@ class MirrorFrame(
     val dueNs: Long,
 )
 
+/** What a decoder needs to know about an audio stream; [config] is its `csd-0`, if any. */
+class MirrorAudioFormat(
+    val codec: String,
+    val sampleRate: Int,
+    val channels: Int,
+    val config: ByteArray?,
+)
+
 /**
  * Reads the frame stream served by `vibecast-apps-mirroring` (see its `link.rs`
  * for the format) on a thread of its own.
@@ -26,10 +34,9 @@ class MirrorConnection(
     private val listener: Listener,
 ) {
     interface Listener {
-        fun onCodecs(
-            videoCodec: String,
-            audioCodec: String?,
-        )
+        fun onVideoCodec(codec: String)
+
+        fun onAudioFormat(format: MirrorAudioFormat)
 
         fun onVideo(frame: MirrorFrame)
 
@@ -89,23 +96,37 @@ class MirrorConnection(
         val data = ByteArray(size)
         input.readFully(data)
         when (kind) {
-            KIND_CONFIG -> {
-                val codecs = JSONObject(String(data))
-                listener.onCodecs(
-                    codecs.getString("video"),
-                    if (codecs.isNull("audio")) null else codecs.getString("audio"),
-                )
-            }
+            KIND_CONFIG -> listener.onVideoCodec(JSONObject(String(data)).getString("video"))
+            KIND_AUDIO_FORMAT -> listener.onAudioFormat(audioFormat(JSONObject(String(data))))
             KIND_VIDEO -> listener.onVideo(MirrorFrame(data, keyFrame, dueNs))
             KIND_AUDIO -> listener.onAudio(MirrorFrame(data, keyFrame, dueNs))
         }
     }
+
+    private fun audioFormat(json: JSONObject) =
+        MirrorAudioFormat(
+            codec = json.getString("codec"),
+            sampleRate = json.getInt("sampleRate"),
+            channels = json.getInt("channels"),
+            config =
+                if (json.isNull("config")) {
+                    null
+                } else {
+                    json
+                        .getString("config")
+                        .chunked(2)
+                        .map { it.toInt(HEX).toByte() }
+                        .toByteArray()
+                },
+        )
 
     private companion object {
         const val TAG = "vibecast-mirror"
         const val KIND_CONFIG = 0
         const val KIND_VIDEO = 1
         const val KIND_AUDIO = 2
+        const val KIND_AUDIO_FORMAT = 3
+        const val HEX = 16
         const val REQUEST_KEY_FRAME = 'K'.code
         const val CONNECT_TIMEOUT_MS = 3_000
         const val BUFFER_SIZE = 256 * 1024

@@ -44,13 +44,19 @@ class MirrorPlayer(
             onFirstFrame = { main.post(::onFirstFrame) },
             onFailure = { error -> onFailed("video decoder: ${error.message}") },
         )
-    private val audio = MirrorAudio()
+
+    @Volatile
+    private var audio: MirrorAudio? = null
+
+    @Volatile
+    private var volumeLevel = 1f
 
     // Everything below belongs to the main thread.
     private var playbackState = Player.STATE_IDLE
     private var error: PlaybackException? = null
+
+    @Volatile
     private var released = false
-    private var volumeLevel = 1f
     private var videoSize = VideoSize.UNKNOWN
     private var firstFramePending = false
     private var startedAtMs = 0L
@@ -115,7 +121,7 @@ class MirrorPlayer(
 
     override fun handleSetVolume(volume: Float): ListenableFuture<*> {
         volumeLevel = volume
-        audio.setVolume(volume)
+        audio?.setVolume(volume)
         return DONE
     }
 
@@ -147,23 +153,32 @@ class MirrorPlayer(
         connection.close()
         detachOutput()
         video.release()
-        audio.release()
+        audio?.release()
     }
 
     // --- MirrorConnection.Listener, on its reader thread ---
 
-    override fun onCodecs(
-        videoCodec: String,
-        audioCodec: String?,
-    ) {
-        Log.i(TAG, "mirroring $videoCodec, audio ${audioCodec ?: "none"}")
-        video.start(videoCodec)
-        if (audioCodec == "opus") audio.start()
+    override fun onVideoCodec(codec: String) {
+        Log.i(TAG, "mirroring $codec")
+        video.start(codec)
+    }
+
+    override fun onAudioFormat(format: MirrorAudioFormat) {
+        Log.i(TAG, "audio ${format.codec}, ${format.sampleRate} Hz, ${format.channels} channels")
+        audio?.release()
+        val replacement = MirrorAudio(format)
+        audio = replacement
+        replacement.setVolume(volumeLevel)
+        replacement.start()
+        // close() may have run in between and seen only the old one.
+        if (released) replacement.release()
     }
 
     override fun onVideo(frame: MirrorFrame) = video.offer(frame)
 
-    override fun onAudio(frame: MirrorFrame) = audio.offer(frame)
+    override fun onAudio(frame: MirrorFrame) {
+        audio?.offer(frame)
+    }
 
     override fun onEnded() {
         main.post {

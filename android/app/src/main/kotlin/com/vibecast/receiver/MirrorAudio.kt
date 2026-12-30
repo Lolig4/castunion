@@ -14,13 +14,15 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /**
- * Decodes mirrored Opus audio and plays it at the moment it is due.
+ * Decodes mirrored audio and plays it at the moment it is due.
  *
  * The output device runs on its own clock, so the difference between when a sample
  * will be heard and when it is due is measured all the time. Once it is noticeable,
  * silence is inserted or audio skipped.
  */
-class MirrorAudio {
+class MirrorAudio(
+    private val format: MirrorAudioFormat,
+) {
     private val queue = ArrayBlockingQueue<MirrorFrame>(QUEUE_FRAMES)
 
     @Volatile
@@ -33,7 +35,10 @@ class MirrorAudio {
     private var track: AudioTrack? = null
 
     private val timestamp = AudioTimestamp()
-    private val silence = ByteArray(SAMPLE_RATE / 100 * FRAME_BYTES)
+
+    // The decoder has the last word on these.
+    private var sampleRate = format.sampleRate
+    private var frameBytes = format.channels * BYTES_PER_SAMPLE
     private var framesWritten = 0L
     private var driftNs = 0.0
     private var measured = 0
@@ -64,13 +69,9 @@ class MirrorAudio {
         var codec: MediaCodec? = null
         try {
             codec = createDecoder()
-            val output = createTrack()
-            track = output
-            output.setVolume(volume)
-            output.play()
             while (running) {
                 queue.poll(POLL_MS, TimeUnit.MILLISECONDS)?.let { decode(codec, it) }
-                drain(codec, output)
+                drain(codec)
             }
         } catch (error: IllegalStateException) {
             Log.w(TAG, "mirrored audio failed", error)
@@ -78,7 +79,7 @@ class MirrorAudio {
             Log.w(TAG, "no decoder for mirrored audio", error)
         } finally {
             running = false
-            Log.i(TAG, "audio ended: ${framesWritten / SAMPLE_RATE}s played, $corrections corrections")
+            Log.i(TAG, "audio ended: ${framesWritten / sampleRate}s played, $corrections corrections")
             codec?.release()
             track?.release()
             track = null
@@ -97,10 +98,7 @@ class MirrorAudio {
         codec.queueInputBuffer(index, 0, frame.data.size, frame.dueNs / NS_PER_US, 0)
     }
 
-    private fun drain(
-        codec: MediaCodec,
-        output: AudioTrack,
-    ) {
+    private fun drain(codec: MediaCodec) {
         val info = MediaCodec.BufferInfo()
         while (running) {
             val index = codec.dequeueOutputBuffer(info, 0)
@@ -109,7 +107,7 @@ class MirrorAudio {
             val pcm = codec.getOutputBuffer(index)
             if (pcm != null && info.size > 0) {
                 pcm.position(info.offset).limit(info.offset + info.size)
-                play(output, pcm, info.presentationTimeUs * NS_PER_US)
+                play(track ?: openTrack(codec.outputFormat), pcm, info.presentationTimeUs * NS_PER_US)
             }
             codec.releaseOutputBuffer(index, false)
         }
@@ -134,7 +132,7 @@ class MirrorAudio {
             if (driftNs > 0) {
                 writeSilence(output, driftNs.toLong().coerceAtMost(NS_PER_S))
             } else {
-                bytesToSkip = (-driftNs / NS_PER_S * SAMPLE_RATE).toInt() * FRAME_BYTES
+                bytesToSkip = (-driftNs / NS_PER_S * sampleRate).toInt() * frameBytes
             }
         }
         val skipped = minOf(bytesToSkip, pcm.remaining())
@@ -161,7 +159,8 @@ class MirrorAudio {
         output: AudioTrack,
         durationNs: Long,
     ) {
-        var bytes = (durationNs * SAMPLE_RATE / NS_PER_S).toInt() * FRAME_BYTES
+        var bytes = (durationNs * sampleRate / NS_PER_S).toInt() * frameBytes
+        val silence = ByteArray(sampleRate / 100 * frameBytes)
         while (bytes > 0 && running) {
             val size = minOf(bytes, silence.size)
             write(output, ByteBuffer.wrap(silence, 0, size))
@@ -175,34 +174,41 @@ class MirrorAudio {
     ) {
         val written = output.write(pcm, pcm.remaining(), AudioTrack.WRITE_BLOCKING)
         check(written >= 0) { "audio output error $written" }
-        framesWritten += written / FRAME_BYTES
+        framesWritten += written / frameBytes
     }
 
-    private fun framesToNs(frames: Long): Long = frames * NS_PER_S / SAMPLE_RATE
+    private fun framesToNs(frames: Long): Long = frames * NS_PER_S / sampleRate
 
     private fun createDecoder(): MediaCodec {
+        val mime = if (format.codec == "opus") MediaFormat.MIMETYPE_AUDIO_OPUS else MediaFormat.MIMETYPE_AUDIO_AAC
+        val media = MediaFormat.createAudioFormat(mime, format.sampleRate, format.channels)
+        if (format.codec == "opus") {
+            describeOpus(media)
+        } else {
+            format.config?.let { media.setByteBuffer("csd-0", ByteBuffer.wrap(it)) }
+        }
+        return MediaCodec.createDecoderByType(mime).apply {
+            configure(media, null, null, 0)
+            start()
+        }
+    }
+
+    private fun describeOpus(media: MediaFormat) {
         val header =
             ByteBuffer
                 .allocate(OPUS_HEADER_SIZE)
                 .order(ByteOrder.LITTLE_ENDIAN)
                 .put("OpusHead".toByteArray())
                 .put(1) // version
-                .put(CHANNELS.toByte())
+                .put(format.channels.toByte())
                 .putShort(0) // pre-skip
-                .putInt(SAMPLE_RATE)
+                .putInt(format.sampleRate)
                 .putShort(0) // gain
                 .put(0) // mapping family
         header.flip()
-        val format =
-            MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, SAMPLE_RATE, CHANNELS).apply {
-                setByteBuffer("csd-0", header)
-                setByteBuffer("csd-1", nanoseconds(0))
-                setByteBuffer("csd-2", nanoseconds(OPUS_PREROLL_NS))
-            }
-        return MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_OPUS).apply {
-            configure(format, null, null, 0)
-            start()
-        }
+        media.setByteBuffer("csd-0", header)
+        media.setByteBuffer("csd-1", nanoseconds(0))
+        media.setByteBuffer("csd-2", nanoseconds(OPUS_PREROLL_NS))
     }
 
     private fun nanoseconds(value: Long): ByteBuffer {
@@ -211,16 +217,26 @@ class MirrorAudio {
         return buffer
     }
 
-    private fun createTrack(): AudioTrack {
-        val format =
+    private fun openTrack(decoded: MediaFormat): AudioTrack {
+        sampleRate = decoded.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+        val channels = decoded.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+        frameBytes = channels * BYTES_PER_SAMPLE
+        val output = createTrack(if (channels == 1) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO)
+        track = output
+        output.setVolume(volume)
+        output.play()
+        return output
+    }
+
+    private fun createTrack(channelMask: Int): AudioTrack {
+        val pcm =
             AudioFormat
                 .Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                .setSampleRate(SAMPLE_RATE)
-                .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                .setSampleRate(sampleRate)
+                .setChannelMask(channelMask)
                 .build()
-        val minimum =
-            AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
+        val minimum = AudioTrack.getMinBufferSize(sampleRate, channelMask, AudioFormat.ENCODING_PCM_16BIT)
         return AudioTrack
             .Builder()
             .setAudioAttributes(
@@ -229,18 +245,15 @@ class MirrorAudio {
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
                     .build(),
-            ).setAudioFormat(format)
-            .setBufferSizeInBytes(maxOf(minimum, BUFFER_BYTES))
+            ).setAudioFormat(pcm)
+            .setBufferSizeInBytes(maxOf(minimum, sampleRate / 4 * frameBytes))
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
     }
 
     private companion object {
         const val TAG = "vibecast-mirror"
-        const val SAMPLE_RATE = 48_000
-        const val CHANNELS = 2
-        const val FRAME_BYTES = CHANNELS * 2
-        const val BUFFER_BYTES = SAMPLE_RATE / 4 * FRAME_BYTES
+        const val BYTES_PER_SAMPLE = 2
         const val QUEUE_FRAMES = 64
         const val POLL_MS = 20L
         const val CODEC_WAIT_US = 10_000L

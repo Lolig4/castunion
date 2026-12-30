@@ -32,8 +32,10 @@ pub enum Codec {
     Vp8,
     /// VP9 video.
     Vp9,
-    /// Opus audio.
+    /// Opus audio, from Chrome.
     Opus,
+    /// AAC audio, the only kind Android phones offer.
+    Aac,
 }
 
 impl Codec {
@@ -44,6 +46,7 @@ impl Codec {
             "vp8" => Some(Codec::Vp8),
             "vp9" => Some(Codec::Vp9),
             "opus" => Some(Codec::Opus),
+            "aac" => Some(Codec::Aac),
             _ => None,
         }
     }
@@ -60,6 +63,7 @@ impl Codec {
             Codec::Vp8 => "vp8",
             Codec::Vp9 => "vp9",
             Codec::Opus => "opus",
+            Codec::Aac => "aac",
         }
     }
 
@@ -77,6 +81,7 @@ impl Codec {
             Codec::Vp9 => 2,
             Codec::Vp8 => 1,
             Codec::Opus => 2,
+            Codec::Aac => 1,
         }
     }
 
@@ -84,7 +89,7 @@ impl Codec {
     const fn default_timebase(self) -> NonZeroU32 {
         match self {
             Codec::H264 | Codec::Hevc | Codec::Vp8 | Codec::Vp9 => VIDEO_TIMEBASE,
-            Codec::Opus => AUDIO_TIMEBASE,
+            Codec::Opus | Codec::Aac => AUDIO_TIMEBASE,
         }
     }
 }
@@ -128,6 +133,10 @@ pub struct StreamConfig {
     pub aes_iv_mask: [u8; 16],
     /// Capture-to-playout delay the sender plans with, in milliseconds.
     pub target_delay_ms: u32,
+    /// Audio channels.
+    pub channels: u8,
+    /// The MPEG-4 audio object type, if the offer names one.
+    pub aac_object_type: Option<u8>,
 }
 
 /// The full negotiated mirroring session.
@@ -175,6 +184,16 @@ struct OfferedStream {
     max_bit_rate: Option<u32>,
     #[serde(rename = "targetDelay")]
     target_delay: Option<u32>,
+    channels: Option<u8>,
+    #[serde(rename = "codecParameter")]
+    codec_parameter: Option<String>,
+}
+
+/// The object type in an RFC 6381 codec string such as `mp4a.40.2`.
+fn aac_object_type(codec_parameter: &str) -> Option<u8> {
+    let object_type = codec_parameter.trim().strip_prefix("mp4a.40.")?.parse();
+    // Larger types need the escaped form of the decoder config.
+    object_type.ok().filter(|kind| (1..31).contains(kind))
 }
 
 /// Parse an offered `timeBase` — always written as the reciprocal, `"1/90000"`.
@@ -227,6 +246,8 @@ pub fn negotiate(offer: &Value, udp_port: u16) -> Result<(Value, MirrorConfig), 
             aes_key: parse_hex16(&s.aes_key)?,
             aes_iv_mask: parse_hex16(&s.aes_iv_mask)?,
             target_delay_ms: s.target_delay.unwrap_or(DEFAULT_TARGET_DELAY_MS),
+            channels: s.channels.unwrap_or(2),
+            aac_object_type: s.codec_parameter.as_deref().and_then(aac_object_type),
         };
         let slot = if codec.is_video() {
             &mut video
@@ -261,7 +282,12 @@ pub fn negotiate(offer: &Value, udp_port: u16) -> Result<(Value, MirrorConfig), 
                 .max_bit_rate
                 .map(|b| format!(" max={}kbps", b / 1000))
                 .unwrap_or_default();
-            format!("{}:{}{recognized}{cap}", s.index, s.codec_name)
+            let detail: String = [&s.codec_parameter, &s.time_base]
+                .into_iter()
+                .flatten()
+                .map(|value| format!(" {value}"))
+                .collect();
+            format!("{}:{}{recognized}{detail}{cap}", s.index, s.codec_name)
         })
         .collect();
     tracing::info!(
@@ -419,6 +445,20 @@ mod tests {
         ]}}"#;
         let (_, cfg) = negotiate(offer, 5000).unwrap();
         assert_eq!(cfg.video.codec, Codec::H264);
+    }
+
+    /// What a Pixel offers: AAC as the only audio.
+    #[test]
+    fn aac_is_taken_when_there_is_no_opus() {
+        let offer = OFFER.replace(
+            r#""codecName":"opus""#,
+            r#""codecName":"aac","codecParameter":"mp4a.40.2","channels":2,"timeBase":"1/44100""#,
+        );
+        let audio = negotiate(&offer, 5000).unwrap().1.audio.unwrap();
+        assert_eq!(audio.codec, Codec::Aac);
+        assert_eq!(audio.rtp_timebase.get(), 44_100);
+        assert_eq!(audio.aac_object_type, Some(2));
+        assert_eq!(aac_object_type("mp4a.40.42"), None);
     }
 
     #[test]

@@ -11,9 +11,10 @@ use bytes::Bytes;
 use tokio::net::UdpSocket;
 use tokio::time::{Instant, MissedTickBehavior};
 
+use crate::audio::{split_adts, AudioFormat, AAC_FRAME_SAMPLES};
 use crate::clock::{ntp_to_us, SenderClock, StreamClock};
 use crate::link::{Packet, PlayerLink, KIND_AUDIO, KIND_VIDEO};
-use crate::offer::{crypt_frame, MirrorConfig, StreamConfig};
+use crate::offer::{crypt_frame, Codec, MirrorConfig, StreamConfig};
 use crate::receiver::{CastRtpReceiver, Consume};
 use crate::rtcp;
 use crate::rtp::{self, Dependency, FrameId};
@@ -154,14 +155,20 @@ impl MirrorStream {
             while let Some((key_frame, rtp, payload)) = stream.next_frame(now, self.playout_delay) {
                 let captured = stream.clock.capture_time(rtp, now_us, &self.sender_clock);
                 let due = captured.saturating_add(micros(self.playout_delay));
-                let packet = Packet {
-                    kind: stream.kind,
-                    key_frame,
-                    due: self.epoch + Duration::from_micros(u64::try_from(due).unwrap_or(0)),
-                    payload,
-                };
-                if !self.link.send(packet) {
-                    stream.receiver.request_key_frame();
+                let mut due = self.epoch + Duration::from_micros(u64::try_from(due).unwrap_or(0));
+                let (payloads, spacing) = stream.unwrap_audio(payload);
+                for payload in payloads {
+                    let packet = Packet {
+                        kind: stream.kind,
+                        key_frame,
+                        due,
+                        payload,
+                        audio_format: stream.audio_format.clone(),
+                    };
+                    if !self.link.send(packet) {
+                        stream.receiver.request_key_frame();
+                    }
+                    due += spacing;
                 }
             }
         }
@@ -209,6 +216,8 @@ struct Stream {
     stalled_since: Option<Instant>,
     /// Id and arrival of the latest sender report, echoed for round-trip estimates.
     last_sender_report: Option<(u32, Instant)>,
+    /// What the player is told about this stream, if it is audio.
+    audio_format: Option<Bytes>,
 }
 
 impl Stream {
@@ -220,7 +229,19 @@ impl Stream {
             config: config.clone(),
             stalled_since: None,
             last_sender_report: None,
+            audio_format: (kind == KIND_AUDIO).then(|| AudioFormat::offered(config).to_json()),
         }
+    }
+
+    /// The bare frames in a payload and how far apart they play.
+    fn unwrap_audio(&mut self, payload: Bytes) -> (Vec<Bytes>, Duration) {
+        if self.config.codec == Codec::Aac {
+            if let Some((format, frames)) = split_adts(&payload) {
+                self.audio_format = Some(format.to_json());
+                return (frames, format.duration_of(AAC_FRAME_SAMPLES));
+            }
+        }
+        (vec![payload], Duration::ZERO)
     }
 
     /// The next frame in order, or a later decodable one once `patience` ran out.
