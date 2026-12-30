@@ -25,6 +25,7 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use serde_json::{json, Value};
 use tokio::net::UdpSocket;
+use tokio::sync::Notify;
 use tokio::task::JoinHandle;
 use vibecast_live::{Video, CONTENT_TYPE};
 use vibecast_sdk::{
@@ -78,6 +79,7 @@ struct MirroringSession {
 
 struct ActiveStream {
     started: Instant,
+    sender_left: Arc<Notify>,
     tasks: [JoinHandle<()>; 2],
 }
 
@@ -157,6 +159,10 @@ impl AppSession for MirroringSession {
         ctx.playback_controller().exit().await;
     }
 
+    async fn on_sender_disconnected(&self, _ctx: &AppContext) {
+        self.sender_left();
+    }
+
     async fn on_stop(&self, _ctx: &AppContext) {
         self.stop();
     }
@@ -178,7 +184,8 @@ impl MirroringSession {
             key_frames_on_request: true,
         }))
         .await?;
-        let stream = MirrorStream::new(socket, &config, link);
+        let sender_left = Arc::new(Notify::new());
+        let stream = MirrorStream::new(socket, &config, link, Arc::clone(&sender_left));
         let receive = async move {
             stream.run().await;
             playback.exit().await;
@@ -186,10 +193,17 @@ impl MirroringSession {
 
         let active = ActiveStream {
             started: Instant::now(),
+            sender_left,
             tasks: [tokio::spawn(serve), tokio::spawn(receive)],
         };
         *self.active.lock().expect("mirroring state poisoned") = Some(active);
         Ok((answer, url))
+    }
+
+    fn sender_left(&self) {
+        if let Some(active) = &*self.active.lock().expect("mirroring state poisoned") {
+            active.sender_left.notify_one();
+        }
     }
 
     fn stop(&self) {
@@ -333,5 +347,42 @@ mod tests {
         tokio::time::timeout(Duration::from_secs(12), playback.exited.notified())
             .await
             .expect("exit");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_sender_that_left_closes_the_app_at_once() {
+        let session = MirroringSession::default();
+        let playback = Arc::new(Playback::default());
+        session
+            .accept(&offer(), playback.clone())
+            .await
+            .expect("offer");
+        session.sender_left();
+        tokio::time::timeout(Duration::from_secs(2), playback.exited.notified())
+            .await
+            .expect("exit");
+    }
+
+    #[tokio::test]
+    async fn a_stream_outlives_its_control_connection() {
+        let session = MirroringSession::default();
+        let playback = Arc::new(Playback::default());
+        let (answer, _) = session
+            .accept(&offer(), playback.clone())
+            .await
+            .expect("offer");
+        let port = answer["answer"]["udpPort"].as_u64().expect("port") as u16;
+        let sender = UdpSocket::bind("127.0.0.1:0").await.expect("sender");
+        session.sender_left();
+        for frame in 0..8 {
+            let packet = rtp(frame, frame == 0, b"frame");
+            sender
+                .send_to(&packet, ("127.0.0.1", port))
+                .await
+                .expect("send");
+            let exited = playback.exited.notified();
+            let wait = tokio::time::timeout(Duration::from_millis(250), exited);
+            assert!(wait.await.is_err(), "stream ended while frames arrived");
+        }
     }
 }

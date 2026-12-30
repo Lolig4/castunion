@@ -10,6 +10,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use bytes::Bytes;
 use tokio::net::UdpSocket;
+use tokio::sync::Notify;
 use tokio::time::{Instant, MissedTickBehavior};
 use vibecast_live::{AudioFormat, Packet, PlayerLink, KIND_AUDIO, KIND_VIDEO};
 
@@ -28,6 +29,10 @@ const MAX_DATAGRAM: usize = 1500;
 const MAX_PLAYOUT_DELAY_MS: u32 = 200;
 /// A sender that has gone away without saying so ends the session after this long.
 const SENDER_TIMEOUT: Duration = Duration::from_secs(10);
+/// Phones end mirroring by just closing the Cast connection. Silence right after that
+/// is the end; a stream that carries on has only lost its control connection.
+const LEFT_TIMEOUT: Duration = Duration::from_secs(1);
+const LEFT_WINDOW: Duration = Duration::from_secs(3);
 const NTP_EPOCH_OFFSET_SECS: u64 = 2_208_988_800;
 
 pub struct MirrorStream {
@@ -40,10 +45,17 @@ pub struct MirrorStream {
     epoch: Instant,
     playout_delay: Duration,
     peer: Option<SocketAddr>,
+    /// Signalled when a sender closed its Cast connection.
+    sender_left: Arc<Notify>,
 }
 
 impl MirrorStream {
-    pub fn new(socket: UdpSocket, config: &MirrorConfig, link: PlayerLink) -> Self {
+    pub fn new(
+        socket: UdpSocket,
+        config: &MirrorConfig,
+        link: PlayerLink,
+        sender_left: Arc<Notify>,
+    ) -> Self {
         let delay = config.video.target_delay_ms.min(MAX_PLAYOUT_DELAY_MS);
         Self {
             socket,
@@ -57,15 +69,18 @@ impl MirrorStream {
             epoch: Instant::now(),
             playout_delay: Duration::from_millis(u64::from(delay)),
             peer: None,
+            sender_left,
         }
     }
 
-    /// Receive until the sender falls silent.
+    /// Receive until the sender leaves or falls silent.
     pub async fn run(mut self) {
         let mut buf = vec![0u8; MAX_DATAGRAM];
         let mut ticker = tokio::time::interval(FEEDBACK_INTERVAL);
         ticker.set_missed_tick_behavior(MissedTickBehavior::Delay);
         let mut last_heard = Instant::now();
+        let mut left_at: Option<Instant> = None;
+        let sender_left = Arc::clone(&self.sender_left);
 
         loop {
             let checkpoints_before = self.checkpoints();
@@ -88,7 +103,16 @@ impl MirrorStream {
                         false
                     }
                 },
+                () = sender_left.notified() => {
+                    left_at = Some(Instant::now());
+                    false
+                }
                 _ = ticker.tick() => {
+                    let just_left = left_at.is_some_and(|at| at.elapsed() < LEFT_WINDOW);
+                    if just_left && last_heard.elapsed() >= LEFT_TIMEOUT {
+                        tracing::info!("mirroring sender left");
+                        return;
+                    }
                     if last_heard.elapsed() >= SENDER_TIMEOUT {
                         tracing::info!("mirroring sender fell silent");
                         return;

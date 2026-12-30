@@ -292,6 +292,8 @@ impl DeviceHubHandle {
 enum AppJob {
     /// A sender connected to the app transport.
     SenderConnected { ctx: AppContext, sender_id: String },
+    /// A sender left the app transport.
+    SenderDisconnected { ctx: AppContext },
     /// A custom-namespace message arrived.
     Message {
         ctx: AppContext,
@@ -314,6 +316,7 @@ async fn run_app_session(app: Arc<dyn AppSession>, mut jobs: mpsc::Receiver<AppJ
             AppJob::SenderConnected { ctx, sender_id } => {
                 app.on_sender_connected(&ctx, &sender_id).await;
             }
+            AppJob::SenderDisconnected { ctx } => app.on_sender_disconnected(&ctx).await,
             AppJob::Message {
                 ctx,
                 namespace,
@@ -643,6 +646,10 @@ impl DeviceHub {
 
     /// A sender closed its connection to `transport`.
     async fn on_sender_left(&mut self, transport: &str) {
+        if let Some(session) = self.sessions.get(transport) {
+            let ctx = self.callback_context(session, None);
+            let _ = session.jobs.send(AppJob::SenderDisconnected { ctx }).await;
+        }
         if self.subscriptions.iter().any(|(_, _, t)| t == transport) {
             return;
         }
