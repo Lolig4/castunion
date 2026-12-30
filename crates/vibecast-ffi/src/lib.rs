@@ -268,6 +268,19 @@ impl ReceiverHandle {
         self.runtime.block_on(control.youtube_tv_code(&player_id))
     }
 
+    /// Open YouTube on `player_id`'s receiver unless an app is running there, so
+    /// phones linked earlier by TV code can reach it. Returns immediately.
+    fn open_youtube(&self, player_id: String) {
+        let control = {
+            let state = self.state.lock().expect("state mutex poisoned");
+            state.running.as_ref().map(|running| running.control())
+        };
+        if let Some(control) = control {
+            self.runtime
+                .spawn(async move { control.open_youtube(&player_id).await });
+        }
+    }
+
     /// Whether the receiver is currently running.
     fn is_running(&self) -> bool {
         self.state

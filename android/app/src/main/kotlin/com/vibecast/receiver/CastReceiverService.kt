@@ -189,8 +189,11 @@ class CastReceiverService :
         nativePlayer?.stop()
         val player = NativePlayer(this, playerPort)
         nativePlayer = player
-        val playerId = Settings(this).nativePlayerId()
-        TvCode.setSource { handle?.youtubeTvCode(playerId) }
+        val settings = Settings(this)
+        val playerId = settings.nativePlayerId()
+        TvCode.setSource {
+            handle?.youtubeTvCode(playerId)?.also { settings.youtubeLinked = true }
+        }
         player.start()
     }
 
@@ -208,11 +211,20 @@ class CastReceiverService :
                 started.txt,
             )
             refreshRunningState()
+            openLinkedYoutube(started.playerId)
         }
         Log.i(
             TAG,
             "player started: ${started.name} id=${started.playerId} cast=${started.castPort}",
         )
+    }
+
+    /** Makes phones linked by TV code reach the built-in player without reopening the code. */
+    private fun openLinkedYoutube(playerId: String) {
+        val settings = Settings(this)
+        if (settings.youtubeLinked && playerId == settings.nativePlayerId()) {
+            handle?.openYoutube(playerId)
+        }
     }
 
     override fun onPlayerStopped(playerId: String) {

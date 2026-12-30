@@ -139,6 +139,8 @@ enum HubEvent {
         app_id: String,
         reply: tokio::sync::oneshot::Sender<Option<String>>,
     },
+    /// Open an app on the receiver's own initiative, unless one is running.
+    OpenIfIdle { app_id: String },
     /// Stop all app sessions cleanly, then acknowledge (graceful shutdown).
     Shutdown(tokio::sync::oneshot::Sender<()>),
 }
@@ -198,6 +200,20 @@ impl DeviceHubHandle {
     pub async fn send_player_report(&self, report: PlayerReport) -> Result<(), HubClosed> {
         self.tx
             .send(HubEvent::Report(report))
+            .await
+            .map_err(|_| HubClosed)
+    }
+
+    /// Launch `app_id` without a sender, so already linked remotes can reach it.
+    /// Does nothing if any app is running.
+    ///
+    /// # Errors
+    /// Returns [`HubClosed`] if the hub has stopped.
+    pub async fn open_if_idle(&self, app_id: &str) -> Result<(), HubClosed> {
+        self.tx
+            .send(HubEvent::OpenIfIdle {
+                app_id: app_id.to_string(),
+            })
             .await
             .map_err(|_| HubClosed)
     }
@@ -404,6 +420,7 @@ impl DeviceHub {
             HubEvent::MediaResolved(resolved) => self.on_media_resolved(resolved).await,
             HubEvent::AppPlayback(event) => self.on_app_playback(event).await,
             HubEvent::PairingCode { app_id, reply } => self.on_pairing_code(&app_id, reply).await,
+            HubEvent::OpenIfIdle { app_id } => self.on_open_if_idle(&app_id).await,
             HubEvent::Shutdown(ack) => {
                 for session_id in self.sessions.keys().cloned().collect::<Vec<_>>() {
                     self.stop_session(&session_id).await;
@@ -518,6 +535,18 @@ impl DeviceHub {
                     self.send_player_volume(session_id).await;
                 }
             }
+        }
+    }
+
+    async fn on_open_if_idle(&mut self, app_id: &str) {
+        if !self.sessions.is_empty() {
+            return;
+        }
+        if let Err(reason) = self
+            .launch_app(app_id, LaunchCredentials::default(), 0)
+            .await
+        {
+            tracing::warn!(%app_id, reason, "cannot open app");
         }
     }
 

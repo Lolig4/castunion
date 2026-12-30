@@ -389,6 +389,18 @@ async fn pairing_code_opens_the_app_once_without_a_sender() {
 }
 
 #[tokio::test]
+async fn open_if_idle_opens_the_app_but_keeps_a_running_one() {
+    let mut harness = setup().await;
+    harness.hub.open_if_idle("APP1").await.expect("hub");
+    let transport = launch(&mut harness.client).await;
+    harness.hub.open_if_idle("APP1").await.expect("hub");
+    assert_eq!(
+        harness.hub.pairing_code("APP1").await,
+        Some(format!("code:{transport}"))
+    );
+}
+
+#[tokio::test]
 async fn unavailable_app_settings_return_launch_error() {
     let service = SettingsService::new(
         SettingsCatalog::default(),

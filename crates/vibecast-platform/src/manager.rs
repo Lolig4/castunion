@@ -64,6 +64,8 @@ pub(crate) enum ManagerCommand {
         player_id: String,
         reply: oneshot::Sender<Option<String>>,
     },
+    /// Open YouTube on one player's receiver unless an app is running there.
+    OpenYoutube { player_id: String },
 }
 
 /// Eureka identity fields shared across every per-player receiver.
@@ -175,6 +177,15 @@ impl PlayerManager {
                 let hub = tracked.receiver.hub_handle();
                 tokio::spawn(async move {
                     let _ = reply.send(hub.pairing_code(vibecast_apps_youtube::APP_ID).await);
+                });
+            }
+            ManagerCommand::OpenYoutube { player_id } => {
+                let Some(tracked) = self.receivers.get(&player_id) else {
+                    return;
+                };
+                let hub = tracked.receiver.hub_handle();
+                tokio::spawn(async move {
+                    let _ = hub.open_if_idle(vibecast_apps_youtube::APP_ID).await;
                 });
             }
         }

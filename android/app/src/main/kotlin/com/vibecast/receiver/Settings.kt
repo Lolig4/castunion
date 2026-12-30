@@ -36,11 +36,20 @@ class Settings(
         return generated
     }
 
+    /**
+     * Whether a TV code was ever shown, so a phone may be linked by it. YouTube
+     * is then opened with the receiver, or that phone could not reach it.
+     */
+    var youtubeLinked: Boolean
+        get() = prefs.getBoolean(KEY_YOUTUBE_LINKED, false)
+        set(value) = prefs.edit { putBoolean(KEY_YOUTUBE_LINKED, value) }
+
     private companion object {
         const val PREFS = "vibecast"
         const val KEY_MODEL = "model"
         const val KEY_PLAYER_PORT = "player_port"
         const val KEY_NATIVE_PLAYER_ID = "native_player_id"
+        const val KEY_YOUTUBE_LINKED = "youtube_linked"
 
         const val DEFAULT_MODEL = "Chromecast"
         const val DEFAULT_PLAYER_PORT = 8010

@@ -202,6 +202,17 @@ impl ReceiverControl {
             .ok()?;
         code.await.ok().flatten()
     }
+
+    /// Open YouTube on `player_id`'s receiver unless an app is running there, so
+    /// phones linked earlier by TV code can reach it.
+    pub async fn open_youtube(&self, player_id: &str) {
+        let _ = self
+            .commands
+            .send(ManagerCommand::OpenYoutube {
+                player_id: player_id.to_string(),
+            })
+            .await;
+    }
 }
 
 impl RunningReceiver {
