@@ -5,15 +5,16 @@
 //! the clock. Both streams share one socket and are told apart by SSRC.
 
 use std::net::SocketAddr;
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use bytes::Bytes;
 use tokio::net::UdpSocket;
 use tokio::time::{Instant, MissedTickBehavior};
+use vibecast_live::{AudioFormat, Packet, PlayerLink, KIND_AUDIO, KIND_VIDEO};
 
-use crate::audio::{split_adts, AudioFormat, AAC_FRAME_SAMPLES};
+use crate::audio::{aac_frame_duration, offered_format, split_adts};
 use crate::clock::{ntp_to_us, SenderClock, StreamClock};
-use crate::link::{Packet, PlayerLink, KIND_AUDIO, KIND_VIDEO};
 use crate::offer::{crypt_frame, Codec, MirrorConfig, StreamConfig};
 use crate::receiver::{CastRtpReceiver, Consume};
 use crate::rtcp;
@@ -217,7 +218,7 @@ struct Stream {
     /// Id and arrival of the latest sender report, echoed for round-trip estimates.
     last_sender_report: Option<(u32, Instant)>,
     /// What the player is told about this stream, if it is audio.
-    audio_format: Option<Bytes>,
+    audio_format: Option<Arc<AudioFormat>>,
 }
 
 impl Stream {
@@ -229,7 +230,7 @@ impl Stream {
             config: config.clone(),
             stalled_since: None,
             last_sender_report: None,
-            audio_format: (kind == KIND_AUDIO).then(|| AudioFormat::offered(config).to_json()),
+            audio_format: (kind == KIND_AUDIO).then(|| Arc::new(offered_format(config))),
         }
     }
 
@@ -237,8 +238,11 @@ impl Stream {
     fn unwrap_audio(&mut self, payload: Bytes) -> (Vec<Bytes>, Duration) {
         if self.config.codec == Codec::Aac {
             if let Some((format, frames)) = split_adts(&payload) {
-                self.audio_format = Some(format.to_json());
-                return (frames, format.duration_of(AAC_FRAME_SAMPLES));
+                let spacing = aac_frame_duration(&format);
+                if self.audio_format.as_deref() != Some(&format) {
+                    self.audio_format = Some(Arc::new(format));
+                }
+                return (frames, spacing);
             }
         }
         (vec![payload], Duration::ZERO)

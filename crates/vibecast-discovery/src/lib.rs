@@ -19,7 +19,7 @@ mod mdns;
 
 pub use error::DiscoveryError;
 pub use eureka::{cloud_device_id, DeviceCapabilities, EurekaIdentity, EurekaServer};
-pub use mdns::{CastAdvertisement, CastServiceTxt};
+pub use mdns::{CastAdvertisement, CastServiceTxt, Service};
 
 #[cfg(feature = "mdns")]
 pub use mdns::MdnsResponder;

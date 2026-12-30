@@ -18,7 +18,7 @@ mod registry;
 #[cfg(test)]
 mod tests;
 
-pub use hub::{DeviceHub, DeviceHubHandle, HubClosed, HubConfig};
+pub use hub::{DeviceHub, DeviceHubHandle, Guest, HubClosed, HubConfig};
 pub use identity::DeviceIdentity;
 pub use registry::{AppRegistry, RegisteredApp, RegistryError};
 pub use vibecast_player_api::ProxyRegistrar;

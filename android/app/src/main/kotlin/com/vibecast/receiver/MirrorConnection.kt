@@ -17,6 +17,13 @@ class MirrorFrame(
     val dueNs: Long,
 )
 
+/** The track to show while audio plays without video. */
+data class MirrorTrack(
+    val title: String? = null,
+    val artist: String? = null,
+    val album: String? = null,
+)
+
 /** What a decoder needs to know about an audio stream; [config] is its `csd-0`, if any. */
 class MirrorAudioFormat(
     val codec: String,
@@ -26,21 +33,30 @@ class MirrorAudioFormat(
 )
 
 /**
- * Reads the frame stream served by `vibecast-apps-mirroring` (see its `link.rs`
- * for the format) on a thread of its own.
+ * Reads the frame stream served by `vibecast-live` (see its `link.rs` for the
+ * format) on a thread of its own.
  */
 class MirrorConnection(
     private val url: String,
     private val listener: Listener,
 ) {
     interface Listener {
-        fun onVideoCodec(codec: String)
+        /** [codec] is null without video; with [lossless] no frame may be skipped. */
+        fun onVideoCodec(
+            codec: String?,
+            lossless: Boolean,
+        )
 
         fun onAudioFormat(format: MirrorAudioFormat)
 
         fun onVideo(frame: MirrorFrame)
 
         fun onAudio(frame: MirrorFrame)
+
+        fun onTrack(track: MirrorTrack)
+
+        /** An encoded image, empty if there is none. */
+        fun onArtwork(image: ByteArray)
 
         fun onEnded()
 
@@ -96,12 +112,22 @@ class MirrorConnection(
         val data = ByteArray(size)
         input.readFully(data)
         when (kind) {
-            KIND_CONFIG -> listener.onVideoCodec(JSONObject(String(data)).getString("video"))
+            KIND_CONFIG -> {
+                val json = JSONObject(String(data))
+                listener.onVideoCodec(json.text("video"), json.getBoolean("lossless"))
+            }
             KIND_AUDIO_FORMAT -> listener.onAudioFormat(audioFormat(JSONObject(String(data))))
             KIND_VIDEO -> listener.onVideo(MirrorFrame(data, keyFrame, dueNs))
             KIND_AUDIO -> listener.onAudio(MirrorFrame(data, keyFrame, dueNs))
+            KIND_NOW_PLAYING -> {
+                val json = JSONObject(String(data))
+                listener.onTrack(MirrorTrack(json.text("title"), json.text("artist"), json.text("album")))
+            }
+            KIND_ARTWORK -> listener.onArtwork(data)
         }
     }
+
+    private fun JSONObject.text(name: String): String? = if (isNull(name)) null else getString(name)
 
     private fun audioFormat(json: JSONObject) =
         MirrorAudioFormat(
@@ -109,15 +135,11 @@ class MirrorConnection(
             sampleRate = json.getInt("sampleRate"),
             channels = json.getInt("channels"),
             config =
-                if (json.isNull("config")) {
-                    null
-                } else {
-                    json
-                        .getString("config")
-                        .chunked(2)
-                        .map { it.toInt(HEX).toByte() }
-                        .toByteArray()
-                },
+                json
+                    .text("config")
+                    ?.chunked(2)
+                    ?.map { it.toInt(HEX).toByte() }
+                    ?.toByteArray(),
         )
 
     private companion object {
@@ -126,6 +148,8 @@ class MirrorConnection(
         const val KIND_VIDEO = 1
         const val KIND_AUDIO = 2
         const val KIND_AUDIO_FORMAT = 3
+        const val KIND_NOW_PLAYING = 4
+        const val KIND_ARTWORK = 5
         const val HEX = 16
         const val REQUEST_KEY_FRAME = 'K'.code
         const val CONNECT_TIMEOUT_MS = 3_000

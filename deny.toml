@@ -60,6 +60,8 @@ allow = [
     "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.9
+# Only the optional FairPlay key derivation; see docs/ATTRIBUTION.md.
+exceptions = [{ allow = ["GPL-3.0-only"], crate = "vibecast-playfair" }]
 
 [sources]
 unknown-registry = "deny"

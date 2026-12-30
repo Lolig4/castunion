@@ -109,6 +109,10 @@ impl PlaybackController for HubPlaybackController {
         self.send(AppPlaybackCommand::Stop).await;
     }
 
+    async fn set_volume(&self, level: f64, muted: bool) {
+        self.send(AppPlaybackCommand::Volume { level, muted }).await;
+    }
+
     async fn exit(&self) {
         self.send(AppPlaybackCommand::Exit).await;
     }
@@ -145,8 +149,23 @@ enum HubEvent {
     },
     /// Open an app on the receiver's own initiative, unless one is running.
     OpenIfIdle { app_id: String },
+    /// Show media that arrived outside of Cast, replacing the running app.
+    Present {
+        guest: Guest,
+        reply: tokio::sync::oneshot::Sender<Arc<dyn PlaybackController>>,
+    },
     /// Stop all app sessions cleanly, then acknowledge (graceful shutdown).
     Shutdown(tokio::sync::oneshot::Sender<()>),
+}
+
+/// Media from a protocol other than Cast, such as AirPlay.
+pub struct Guest {
+    /// Short key of the protocol, for logs and data.
+    pub key: &'static str,
+    /// Hears about playback, and about being replaced or stopped.
+    pub app: Arc<dyn AppSession>,
+    /// What to play. The hub sets the session id.
+    pub media: PlaybackMedia,
 }
 
 struct AppPlaybackEvent {
@@ -160,6 +179,7 @@ enum AppPlaybackCommand {
     Pause,
     Seek(f64),
     Stop,
+    Volume { level: f64, muted: bool },
     Exit,
 }
 
@@ -221,6 +241,22 @@ impl DeviceHubHandle {
             })
             .await
             .map_err(|_| HubClosed)
+    }
+
+    /// Play media from another protocol in place of the running app. Cast senders do
+    /// not see it, but one that launches an app takes the screen back.
+    ///
+    /// Returns the controls for the new session.
+    ///
+    /// # Errors
+    /// Returns [`HubClosed`] if the hub has stopped.
+    pub async fn present(&self, guest: Guest) -> Result<Arc<dyn PlaybackController>, HubClosed> {
+        let (reply, controls) = tokio::sync::oneshot::channel();
+        self.tx
+            .send(HubEvent::Present { guest, reply })
+            .await
+            .map_err(|_| HubClosed)?;
+        controls.await.map_err(|_| HubClosed)
     }
 
     /// Create a pairing code for `app_id`, launching the app if it is not
@@ -313,13 +349,15 @@ struct Session {
     requested: bool,
     /// Whether senders were last told about this session.
     listed: bool,
+    /// Not a Cast app at all, so never listed.
+    guest: bool,
 }
 
 impl Session {
     /// Senders show a listed app in place of the receiver's name, so one that was
     /// opened in the background or left behind idle is kept from them.
     fn in_use(&self) -> bool {
-        self.requested || self.coordinator.player_state != PlayerState::Idle
+        !self.guest && (self.requested || self.coordinator.player_state != PlayerState::Idle)
     }
 }
 
@@ -448,6 +486,9 @@ impl DeviceHub {
             HubEvent::AppPlayback(event) => self.on_app_playback(event).await,
             HubEvent::PairingCode { app_id, reply } => self.on_pairing_code(&app_id, reply).await,
             HubEvent::OpenIfIdle { app_id } => self.on_open_if_idle(&app_id).await,
+            HubEvent::Present { guest, reply } => {
+                let _ = reply.send(self.on_present(guest).await);
+            }
             HubEvent::Shutdown(ack) => {
                 for session_id in self.sessions.keys().cloned().collect::<Vec<_>>() {
                     self.stop_session(&session_id).await;
@@ -703,47 +744,15 @@ impl DeviceHub {
         }
 
         // LAUNCH replaces the current app: stop existing sessions first.
-        if !self.sessions.is_empty() {
-            let listed = self.sessions.values().any(|session| session.listed);
-            for session_id in self.sessions.keys().cloned().collect::<Vec<_>>() {
-                self.stop_session(&session_id).await;
-            }
-            // Senders must see the old app gone before the new one appears: Chrome
-            // otherwise drops the session it has just launched.
-            if listed {
-                let status = self.receiver_status(0);
-                self.broadcast(RECEIVER_0, ns::RECEIVER, &status).await;
-            }
-        }
+        self.stop_all_sessions().await;
 
         let session_id = Uuid::new_v4().to_string();
         let app_key = manifest.app_key;
         let data_dir = self.data_dir.join("apps").join(app_key);
         let _ = std::fs::create_dir_all(&data_dir);
-
-        // The stored session context carries only data + a no-op sender; the
-        // hub builds a fresh, sender-bound context per callback that can send.
-        let ctx = AppContext::new(
-            session_id.clone(),
-            session_id.clone(),
-            app_id.to_string(),
-            self.http.clone(),
-            ReceiverContext {
-                friendly_name: self.identity.friendly_name.clone(),
-                device_model: self.identity.device_model.clone(),
-                device_id: self.identity.device_id.clone(),
-                data_dir,
-                user_agent: self.user_agent.clone(),
-                cast_device_capabilities: self.cast_device_capabilities.clone(),
-                capabilities: self.capabilities.clone(),
-            },
-            Arc::new(NoopSenderChannel),
-        )
-        .with_settings(settings)
-        .with_playback_controller(Arc::new(HubPlaybackController {
-            tx: self.self_tx.clone(),
-            session_id: session_id.clone(),
-        }));
+        let ctx = self
+            .session_context(&session_id, app_id, data_dir)
+            .with_settings(settings);
 
         let app: Arc<dyn AppSession> = match registered.provider.launch(&ctx, credentials).await {
             Ok(session) => {
@@ -793,6 +802,7 @@ impl DeviceHub {
             jobs: jobs_tx,
             requested: request_id.is_some(),
             listed: request_id.is_some(),
+            guest: false,
         };
         self.sessions.insert(session_id, session);
 
@@ -801,6 +811,77 @@ impl DeviceHub {
             self.broadcast(RECEIVER_0, ns::RECEIVER, &response).await;
         }
         Ok(())
+    }
+
+    /// Start a session for media from another protocol.
+    async fn on_present(&mut self, guest: Guest) -> Arc<dyn PlaybackController> {
+        self.stop_all_sessions().await;
+        let session_id = Uuid::new_v4().to_string();
+        let data_dir = self.data_dir.join("apps").join(guest.key);
+        let ctx = self.session_context(&session_id, guest.key, data_dir);
+        let controller = ctx.playback_controller();
+        let (jobs_tx, jobs_rx) = mpsc::channel(32);
+        tokio::spawn(run_app_session(guest.app.clone(), jobs_rx));
+        let session = Session {
+            app_id: guest.key.to_string(),
+            app_key: guest.key.to_string(),
+            display_name: guest.key.to_string(),
+            icon_url: None,
+            status_text: String::new(),
+            namespaces: Vec::new(),
+            app: guest.app,
+            ctx,
+            coordinator: Coordinator::new(Volume {
+                level: 1.0,
+                muted: false,
+                ..self.volume.clone()
+            }),
+            jobs: jobs_tx,
+            requested: false,
+            listed: false,
+            guest: true,
+        };
+        self.sessions.insert(session_id.clone(), session);
+        self.start_resolved_media(&session_id, 0, guest.media).await;
+        controller
+    }
+
+    /// The stored session context carries only data and a no-op sender; the hub
+    /// builds a fresh, sender-bound context per callback that can send.
+    fn session_context(&self, session_id: &str, app_id: &str, data_dir: PathBuf) -> AppContext {
+        AppContext::new(
+            session_id,
+            session_id,
+            app_id,
+            self.http.clone(),
+            ReceiverContext {
+                friendly_name: self.identity.friendly_name.clone(),
+                device_model: self.identity.device_model.clone(),
+                device_id: self.identity.device_id.clone(),
+                data_dir,
+                user_agent: self.user_agent.clone(),
+                cast_device_capabilities: self.cast_device_capabilities.clone(),
+                capabilities: self.capabilities.clone(),
+            },
+            Arc::new(NoopSenderChannel),
+        )
+        .with_playback_controller(Arc::new(HubPlaybackController {
+            tx: self.self_tx.clone(),
+            session_id: session_id.to_string(),
+        }))
+    }
+
+    async fn stop_all_sessions(&mut self) {
+        let listed = self.sessions.values().any(|session| session.listed);
+        for session_id in self.sessions.keys().cloned().collect::<Vec<_>>() {
+            self.stop_session(&session_id).await;
+        }
+        // Senders must see the old app gone before the new one appears: Chrome
+        // otherwise drops the session it has just launched.
+        if listed {
+            let status = self.receiver_status(0);
+            self.broadcast(RECEIVER_0, ns::RECEIVER, &status).await;
+        }
     }
 
     async fn stop_session(&mut self, session_id: &str) {
@@ -1214,6 +1295,14 @@ impl DeviceHub {
             AppPlaybackCommand::Pause => self.pause(&session_id, 0).await,
             AppPlaybackCommand::Seek(position) => self.seek(&session_id, 0, position).await,
             AppPlaybackCommand::Stop => self.stop_playback(&session_id, 0).await,
+            AppPlaybackCommand::Volume { level, muted } => {
+                self.transition(&session_id, 0, |coordinator| {
+                    coordinator.volume.level = level.clamp(0.0, 1.0);
+                    coordinator.volume.muted = muted;
+                })
+                .await;
+                self.send_player_volume(&session_id).await;
+            }
             AppPlaybackCommand::Exit => {
                 self.stop_session(&session_id).await;
                 let status = self.receiver_status(0);

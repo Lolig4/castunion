@@ -12,9 +12,14 @@ publish.workspace = true
 name = "vibecast"
 path = "src/main.rs"
 
+[features]
+default = ["fairplay"]
+# AirPlay mirroring; makes the build GPL-3.0, see `vibecast-airplay`.
+fairplay = ["vibecast-platform/fairplay"]
+
 [dependencies]
 # Desktop advertises each receiver over mDNS from Rust (enables `mdns-sd`).
-vibecast-platform = { path = "../vibecast-platform", features = ["mdns"] }
+vibecast-platform = { path = "../vibecast-platform", default-features = false, features = ["mdns"] }
 
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "signal"] }
 clap = { workspace = true }

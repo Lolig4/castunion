@@ -11,6 +11,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -59,6 +60,8 @@ class MirrorPlayer(
     private var released = false
     private var videoSize = VideoSize.UNKNOWN
     private var firstFramePending = false
+    private var hasVideo = true
+    private var metadata = MediaMetadata.EMPTY
     private var startedAtMs = 0L
     private var output: SurfaceView? = null
 
@@ -77,6 +80,15 @@ class MirrorPlayer(
             override fun surfaceDestroyed(holder: SurfaceHolder) = video.setSurface(null)
         }
 
+    /** What the sender said about the current track, unless there is video. */
+    val nowPlaying: NowPlaying?
+        get() =
+            if (hasVideo) {
+                null
+            } else {
+                NowPlaying(metadata.title?.toString(), metadata.artist?.toString(), metadata.artworkData)
+            }
+
     override fun getState(): State {
         val item =
             MediaItemData
@@ -84,7 +96,8 @@ class MirrorPlayer(
                 .setMediaItem(ITEM)
                 .setLiveConfiguration(MediaItem.LiveConfiguration.UNSET)
                 .setIsDynamic(true)
-                .setTracks(TRACKS)
+                .setMediaMetadata(metadata)
+                .setTracks(if (hasVideo) VIDEO_TRACKS else AUDIO_TRACKS)
                 .build()
         return State
             .Builder()
@@ -158,9 +171,19 @@ class MirrorPlayer(
 
     // --- MirrorConnection.Listener, on its reader thread ---
 
-    override fun onVideoCodec(codec: String) {
-        Log.i(TAG, "mirroring $codec")
-        video.start(codec)
+    override fun onVideoCodec(
+        codec: String?,
+        lossless: Boolean,
+    ) {
+        Log.i(TAG, "video: $codec")
+        if (codec != null) {
+            video.start(codec, lossless)
+            return
+        }
+        main.post {
+            hasVideo = false
+            invalidateState()
+        }
     }
 
     override fun onAudioFormat(format: MirrorAudioFormat) {
@@ -172,12 +195,31 @@ class MirrorPlayer(
         replacement.start()
         // close() may have run in between and seen only the old one.
         if (released) replacement.release()
+        // Without video, nothing else will tell that playback has begun.
+        main.post { if (!hasVideo) onStarted() }
     }
 
     override fun onVideo(frame: MirrorFrame) = video.offer(frame)
 
     override fun onAudio(frame: MirrorFrame) {
         audio?.offer(frame)
+    }
+
+    override fun onTrack(track: MirrorTrack) =
+        updateMetadata {
+            setTitle(track.title).setArtist(track.artist).setAlbumTitle(track.album)
+        }
+
+    override fun onArtwork(image: ByteArray) =
+        updateMetadata {
+            setArtworkData(image.takeIf { it.isNotEmpty() }, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        }
+
+    private fun updateMetadata(change: MediaMetadata.Builder.() -> Unit) {
+        main.post {
+            metadata = metadata.buildUpon().apply(change).build()
+            if (!released) invalidateState()
+        }
     }
 
     override fun onEnded() {
@@ -209,12 +251,16 @@ class MirrorPlayer(
     }
 
     private fun onFirstFrame() {
+        firstFramePending = true
+        onStarted()
+        firstFramePending = false
+    }
+
+    private fun onStarted() {
         if (released || playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) return
         if (startedAtMs == 0L) startedAtMs = SystemClock.elapsedRealtime()
         playbackState = Player.STATE_READY
-        firstFramePending = true
         invalidateState()
-        firstFramePending = false
     }
 
     companion object {
@@ -226,11 +272,14 @@ class MirrorPlayer(
         private val ITEM = MediaItem.Builder().setMediaId("mirror").build()
 
         // PlayerView keeps its black shutter closed unless a video track is selected.
-        private val TRACKS =
+        private val VIDEO_TRACKS = tracks(MimeTypes.VIDEO_H264)
+        private val AUDIO_TRACKS = tracks(MimeTypes.AUDIO_AAC)
+
+        private fun tracks(mime: String) =
             Tracks(
                 listOf(
                     Tracks.Group(
-                        TrackGroup(Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).build()),
+                        TrackGroup(Format.Builder().setSampleMimeType(mime).build()),
                         false,
                         intArrayOf(C.FORMAT_HANDLED),
                         booleanArrayOf(true),

@@ -207,6 +207,36 @@ impl CastAdvertisement {
     }
 }
 
+/// A further service announced next to the Cast one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Service {
+    /// Such as `_airplay._tcp`.
+    pub service_type: &'static str,
+    /// The name of this instance.
+    pub instance: String,
+    /// The port it listens on.
+    pub port: u16,
+    /// TXT record entries, in order.
+    pub txt: Vec<(&'static str, String)>,
+}
+
+#[cfg(feature = "mdns")]
+impl Service {
+    /// The service on the host named `server`.
+    fn info(&self, server: &str) -> Result<mdns_sd::ServiceInfo, DiscoveryError> {
+        let info = mdns_sd::ServiceInfo::new(
+            &format!("{}.local.", self.service_type),
+            &self.instance,
+            server,
+            "",
+            self.port,
+            &self.txt[..],
+        )
+        .map_err(|e| DiscoveryError::Mdns(e.to_string()))?;
+        Ok(info.enable_addr_auto())
+    }
+}
+
 /// Build the mDNS `ServiceInfo` for the base `_googlecast._tcp` service.
 #[cfg(feature = "mdns")]
 fn service_info(advertisement: &CastAdvertisement) -> Result<mdns_sd::ServiceInfo, DiscoveryError> {
@@ -237,10 +267,11 @@ impl MdnsResponder {
     /// Google Play Services lists only receivers with the subtype of the app it wants
     /// to launch, such as Android's screen mirroring.
     ///
-    /// `ipv4_only` leaves out IPv6 addresses, for a receiver not listening on them.
+    /// `others` are announced along with it. `ipv4_only` leaves out IPv6 addresses, for a receiver not listening on them.
     pub fn start(
         advertisement: &CastAdvertisement,
         app_ids: &[&str],
+        others: &[Service],
         ipv4_only: bool,
     ) -> Result<Self, DiscoveryError> {
         use mdns_sd::{IfKind, ServiceDaemon};
@@ -258,6 +289,11 @@ impl MdnsResponder {
         daemon
             .register(service_info(advertisement)?.with_subtypes(&subtypes))
             .map_err(|e| DiscoveryError::Mdns(e.to_string()))?;
+        for service in others {
+            daemon
+                .register(service.info(&advertisement.server)?)
+                .map_err(|e| DiscoveryError::Mdns(e.to_string()))?;
+        }
 
         tracing::info!(
             service = %advertisement.fullname(),
@@ -372,5 +408,23 @@ mod tests {
         assert_eq!(base.get_property_val_str("md").unwrap(), "Chromecast");
         // Only the base service is advertised; no DNS-SD subtypes.
         assert_eq!(base.get_subtype().as_deref(), None);
+    }
+
+    #[cfg(feature = "mdns")]
+    #[test]
+    fn another_service_keeps_its_name_and_txt_order() {
+        let service = Service {
+            service_type: "_raop._tcp",
+            instance: "AABB@Küche [CastUnion]".into(),
+            port: 7000,
+            txt: vec![("txtvers", "1".into()), ("ch", "2".into())],
+        };
+        let info = service.info("host.local.").unwrap();
+        assert_eq!(
+            info.get_fullname(),
+            "AABB@Küche [CastUnion]._raop._tcp.local."
+        );
+        let keys: Vec<&str> = info.get_properties().iter().map(|p| p.key()).collect();
+        assert_eq!(keys, ["txtvers", "ch"]);
     }
 }

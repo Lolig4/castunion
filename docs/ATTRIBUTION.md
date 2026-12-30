@@ -21,7 +21,8 @@ from. The legally binding notices and the full license texts are in
 | UI: QR-code connect screen concept | **FCast** | FUTO | MIT |
 | UI and receiver design inherited through Hearth (Hearth is a fork of PhairPlay); AirPlay/DLNA reference | **PhairPlay** | mazer666 / PhairPlay Contributors | Apache-2.0 |
 | DLNA/UPnP reception (planned) | **castaway** (`proto-dlna`) / **LeanCast** | Chaz Schlarp / addozhang | MIT / Apache-2.0 |
-| AirPlay reception (planned) | **castaway** (`proto-airplay`) / **Hearth** (in turn **PhairPlay**) | Chaz Schlarp / 2archiver / mazer666 | MIT / Apache-2.0 |
+| AirPlay reception: `vibecast-airplay` (`pairing`, `fairplay`, `mirror`, `audio`, `control`) | **castaway** (`proto-airplay`, `crypto-fairplay`) | Chaz Schlarp | MIT |
+| FairPlay key derivation: `vibecast-playfair` | **castaway** (`crypto-playfair`), a transcription of `playfair` from **UxPlay** / RPiPlay | Chaz Schlarp / the playfair authors | **GPL-3.0** |
 
 The same mapping, in the wording of the architecture document, is in
 [`CASTUNION-ARCHITECTURE.md`](CASTUNION-ARCHITECTURE.md) ("Herkunft der Teile").
@@ -38,6 +39,12 @@ the combined work. CastUnion itself is distributed under the MIT License (see
 [`LICENSE`](../LICENSE)); the upstream notices and license texts are retained in
 full in [`NOTICE`](../NOTICE). Hearth is a fork of PhairPlay, so the PhairPlay
 attribution applies both directly and via Hearth.
+
+**Exception — AirPlay mirroring.** `vibecast-playfair` is GPL-3.0. A build that
+contains it (the default, cargo feature `fairplay`) may only be distributed as a
+whole under the GPL-3.0. Building with `--no-default-features` leaves it out; what
+remains is MIT/Apache-2.0 and still plays unencrypted AirPlay audio, but iPhones,
+iPads and Macs cannot connect to it.
 
 ## Notes on the upstream licenses
 

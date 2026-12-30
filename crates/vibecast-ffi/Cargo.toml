@@ -13,8 +13,13 @@ name = "vibecast_ffi"
 # cdylib: the .so/.dylib the platform loads. lib: unit tests + workspace reuse.
 crate-type = ["cdylib", "lib"]
 
+[features]
+default = ["fairplay"]
+# AirPlay mirroring; makes the build GPL-3.0, see `vibecast-airplay`.
+fairplay = ["vibecast-platform/fairplay"]
+
 [dependencies]
-vibecast-platform = { path = "../vibecast-platform", features = ["mdns"] }
+vibecast-platform = { path = "../vibecast-platform", default-features = false, features = ["mdns"] }
 
 tokio = { workspace = true }
 uniffi = { workspace = true }

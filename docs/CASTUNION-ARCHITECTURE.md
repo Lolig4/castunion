@@ -15,7 +15,8 @@ APK + Linux + Windows + macOS). Alle Lizenzen sind permissiv (MIT / Apache-2.0).
 | Rückgrat: Rust-Cast-Core, UniFFI, Android/Win/Linux-Builds, Discovery, Player-Bridge | **vibecast** (Nils Emil Svensson) | MIT |
 | Google-Cast-Geräteauth (Replay-Mechanismus, 2 Identitäten, CRL, Rotation) | **castaway** `cast-replay` + `crypto-cast-auth` (Chaz Schlarp) | MIT |
 | DLNA/UPnP-Empfang (später) | **castaway** `proto-dlna` / **leancast** | MIT / Apache-2.0 |
-| AirPlay-Empfang (später) | **castaway** `proto-airplay` / **Hearth** | MIT / Apache-2.0 |
+| AirPlay-Empfang (`vibecast-airplay`) | **castaway** `proto-airplay` | MIT |
+| FairPlay-Schlüssel (`vibecast-playfair`, Feature `fairplay`) | **castaway** `crypto-playfair` / UxPlay `playfair` | **GPL-3.0** |
 | UI: Dashboard, Player-OSD | **LeanCast** (addozhang) | Apache-2.0 |
 | UI: Theme/Wein-Palette, Now-Playing | **Hearth** (2archiver) | Apache-2.0 |
 | UI: QR-Connect-Screen | **FCast** (FUTO) | MIT |

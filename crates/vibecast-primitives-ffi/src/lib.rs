@@ -388,7 +388,7 @@ impl CastAdvertiser {
         port: u16,
     ) -> Result<Arc<Self>, PrimitivesError> {
         let advertisement = CastAdvertisement::new(&friendly_name, &model, &device_id, port);
-        let responder = MdnsResponder::start(&advertisement, &[], false).map_err(|error| {
+        let responder = MdnsResponder::start(&advertisement, &[], &[], false).map_err(|error| {
             PrimitivesError::Mdns {
                 reason: error.to_string(),
             }

@@ -32,6 +32,7 @@ class PlayerActivity :
     ComponentActivity(),
     PlaybackUiListener {
     private lateinit var playerView: PlayerView
+    private lateinit var nowPlaying: NowPlayingView
     private lateinit var osd: PlayerOsdOverlay
 
     private val ui = Handler(Looper.getMainLooper())
@@ -114,9 +115,12 @@ class PlayerActivity :
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
                 useController = false
+                artworkDisplayMode = PlayerView.ARTWORK_DISPLAY_MODE_OFF
                 isFocusable = false
             }
         root.addView(playerView)
+        nowPlaying = NowPlayingView(this)
+        root.addView(nowPlaying)
 
         osd = PlayerOsdOverlay(this)
         osd.attachTo(root)
@@ -399,6 +403,7 @@ class PlayerActivity :
         attachPlayerIfMissing()
         val snap = controller()?.snapshot() ?: return
         val pos = overridePosMs ?: seekTracker.resolveDisplayPosition(snap.positionMs)
+        nowPlaying.render(snap.nowPlaying)
         osd.render(snap, pos)
     }
 

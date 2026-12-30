@@ -3,8 +3,7 @@
 //!
 //! The sender does not hand over a media URL but offers live, encrypted RTP streams.
 //! The session answers the offer ([`offer`]), receives and decrypts the streams
-//! ([`stream`]) and passes the frames to the player over a local connection ([`link`]),
-//! announced to it as media of type [`CONTENT_TYPE`].
+//! ([`stream`]) and passes the frames to the player over a [`vibecast_live`] link.
 //!
 //! `offer`, `receiver`, `rtp` and `rtcp` derive from castaway's `proto-cast`.
 
@@ -13,7 +12,6 @@
 mod audio;
 mod clock;
 mod error;
-mod link;
 mod offer;
 mod receiver;
 mod rtcp;
@@ -25,10 +23,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
-use bytes::Bytes;
 use serde_json::{json, Value};
-use tokio::net::{TcpListener, UdpSocket};
+use tokio::net::UdpSocket;
 use tokio::task::JoinHandle;
+use vibecast_live::{Video, CONTENT_TYPE};
 use vibecast_sdk::{
     AppContext, AppManifest, AppProvider, AppSession, IdleReason, LaunchCredentials, LaunchError,
     LoadRequest, MediaResolveError, MessageDisposition, PlaybackController, PlaybackMedia,
@@ -41,9 +39,6 @@ use crate::stream::MirrorStream;
 
 /// Chrome's and Android's audio + video mirroring apps.
 pub const APP_IDS: &[&str] = &["0F5096E8", "674A0243"];
-
-/// Content type of the frame stream handed to the player.
-pub const CONTENT_TYPE: &str = "application/x-castunion-mirror";
 
 /// After a new offer, the player's report about the replaced stream is still to come.
 const REPLACE_GRACE: Duration = Duration::from_secs(2);
@@ -176,13 +171,13 @@ impl MirroringSession {
     ) -> Result<(Value, String), CastError> {
         // Bound before answering: the sender starts streaming to this port at once.
         let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).await?;
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
         let (answer, config) = offer::negotiate(offer, socket.local_addr()?.port())?;
 
-        let token = uuid::Uuid::new_v4().simple().to_string();
-        let url = format!("tcp://127.0.0.1:{}/{token}", listener.local_addr()?.port());
-        let codecs = json!({ "video": config.video.codec.name() });
-        let (link, serve) = link::open(listener, token, Bytes::from(codecs.to_string()));
+        let (url, link, serve) = vibecast_live::listen(Some(Video {
+            codec: config.video.codec.name(),
+            key_frames_on_request: true,
+        }))
+        .await?;
         let stream = MirrorStream::new(socket, &config, link);
         let receive = async move {
             stream.run().await;
@@ -205,11 +200,11 @@ impl MirroringSession {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::link::{HEADER_LEN, KIND_CONFIG, KIND_VIDEO};
     use crate::offer::{crypt_frame, negotiate};
     use crate::rtp::FrameId;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpStream;
+    use vibecast_live::{HEADER_LEN, KIND_CONFIG, KIND_NOW_PLAYING, KIND_VIDEO};
 
     const SSRC: u32 = 100;
 
@@ -279,7 +274,8 @@ mod tests {
         player.write_all(greeting.as_bytes()).await.expect("token");
         let (kind, _, _, codecs) = read_packet(&mut player).await;
         assert_eq!(kind, KIND_CONFIG);
-        assert_eq!(codecs, br#"{"video":"h264"}"#);
+        assert_eq!(codecs, br#"{"lossless":false,"video":"h264"}"#);
+        assert_eq!(read_packet(&mut player).await.0, KIND_NOW_PLAYING);
 
         let sender = UdpSocket::bind("127.0.0.1:0").await.expect("sender");
         sender

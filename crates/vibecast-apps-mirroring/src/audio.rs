@@ -6,71 +6,55 @@
 use std::time::Duration;
 
 use bytes::Bytes;
-use serde_json::json;
+use vibecast_live::AudioFormat;
 
 use crate::offer::{Codec, StreamConfig};
 
 const ADTS_HEADER_LEN: usize = 7;
 const ADTS_CRC_LEN: usize = 2;
 /// Samples per AAC frame.
-pub const AAC_FRAME_SAMPLES: u32 = 1024;
+const AAC_FRAME_SAMPLES: u32 = 1024;
 const AAC_LC: u8 = 2;
 const SAMPLE_RATES: [u32; 13] = [
     96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025, 8_000,
     7_350,
 ];
 
-/// What a decoder needs to know before the first frame.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AudioFormat {
-    codec: Codec,
-    sample_rate: u32,
-    channels: u8,
-    object_type: u8,
+/// The format announced in the offer.
+pub fn offered_format(config: &StreamConfig) -> AudioFormat {
+    let sample_rate = config.rtp_timebase.get();
+    if config.codec == Codec::Aac {
+        let object_type = config.aac_object_type.unwrap_or(AAC_LC);
+        return aac_format(object_type, sample_rate, config.channels);
+    }
+    AudioFormat {
+        codec: config.codec.name(),
+        sample_rate,
+        channels: config.channels,
+        config: None,
+    }
 }
 
-impl AudioFormat {
-    /// The format announced in the offer.
-    pub fn offered(config: &StreamConfig) -> Self {
-        Self {
-            codec: config.codec,
-            sample_rate: config.rtp_timebase.get(),
-            channels: config.channels,
-            object_type: config.aac_object_type.unwrap_or(AAC_LC),
-        }
-    }
-
-    /// How long `samples` play.
-    pub fn duration_of(&self, samples: u32) -> Duration {
-        Duration::from_secs(1) * samples / self.sample_rate
-    }
-
-    /// The JSON sent to the player.
-    pub fn to_json(&self) -> Bytes {
-        let config: Option<String> = self
-            .specific_config()
-            .map(|bytes| bytes.iter().map(|byte| format!("{byte:02x}")).collect());
-        let format = json!({
-            "codec": self.codec.name(),
-            "sampleRate": self.sample_rate,
-            "channels": self.channels,
-            "config": config,
+fn aac_format(object_type: u8, sample_rate: u32, channels: u8) -> AudioFormat {
+    let specific_config = SAMPLE_RATES
+        .iter()
+        .position(|rate| *rate == sample_rate)
+        .map(|index| {
+            let bits =
+                u16::from(object_type) << 11 | (index as u16) << 7 | u16::from(channels) << 3;
+            bits.to_be_bytes().to_vec()
         });
-        Bytes::from(format.to_string())
+    AudioFormat {
+        codec: Codec::Aac.name(),
+        sample_rate,
+        channels,
+        config: specific_config,
     }
+}
 
-    /// The `AudioSpecificConfig` of an AAC stream.
-    fn specific_config(&self) -> Option<[u8; 2]> {
-        if self.codec != Codec::Aac {
-            return None;
-        }
-        let index = SAMPLE_RATES
-            .iter()
-            .position(|rate| *rate == self.sample_rate)?;
-        let bits =
-            u16::from(self.object_type) << 11 | (index as u16) << 7 | u16::from(self.channels) << 3;
-        Some(bits.to_be_bytes())
-    }
+/// How long an AAC frame plays.
+pub fn aac_frame_duration(format: &AudioFormat) -> Duration {
+    Duration::from_secs(1) * AAC_FRAME_SAMPLES / format.sample_rate
 }
 
 /// Split an ADTS payload into bare AAC frames and the format its headers name.
@@ -94,12 +78,11 @@ pub fn split_adts(payload: &Bytes) -> Option<(AudioFormat, Vec<Bytes>)> {
         if length < start || length > rest.len() {
             return None;
         }
-        format = Some(AudioFormat {
-            codec: Codec::Aac,
-            object_type: (header[2] >> 6) + 1,
-            sample_rate: *SAMPLE_RATES.get(usize::from(header[2] >> 2 & 0xf))?,
-            channels: (header[2] & 1) << 2 | header[3] >> 6,
-        });
+        format = Some(aac_format(
+            (header[2] >> 6) + 1,
+            *SAMPLE_RATES.get(usize::from(header[2] >> 2 & 0xf))?,
+            (header[2] & 1) << 2 | header[3] >> 6,
+        ));
         frames.push(rest.split_to(length).slice(start..));
     }
     Some((format?, frames))
@@ -130,10 +113,8 @@ mod tests {
         let payload = Bytes::from([adts(b"one"), adts(b"second")].concat());
         let (format, frames) = split_adts(&payload).expect("adts");
         assert_eq!(frames, [&b"one"[..], b"second"]);
-        assert_eq!(
-            format.to_json(),
-            r#"{"channels":2,"codec":"aac","config":"1210","sampleRate":44100}"#
-        );
+        assert_eq!((format.sample_rate, format.channels), (44_100, 2));
+        assert_eq!(format.config, Some(vec![0x12, 0x10]));
     }
 
     #[test]

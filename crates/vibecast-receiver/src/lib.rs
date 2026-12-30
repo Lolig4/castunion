@@ -1,7 +1,7 @@
 //! Generic Cast receiver composition.
 //!
 //! [`spawn`] assembles and supervises **one** Cast receiver instance — the
-//! device hub, the CastV2 TLS server, the eureka HTTP/HTTPS endpoints, and the
+//! device hub, the CastV2 TLS server, the eureka HTTP/HTTPS endpoints, AirPlay, and the
 //! mDNS advertisement — bound to a single [`Player`] and app [`AppRegistry`].
 //! It is deliberately independent of any particular app set, the player bridge,
 //! or vibecast branding: the caller injects the identity, ports, certificate
@@ -24,6 +24,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
+use vibecast_airplay::AirPlay;
 use vibecast_cast::{AuthMaterial, CastServer, ServerEvent};
 use vibecast_core::{AppRegistry, DeviceHub, DeviceHubHandle, DeviceIdentity, HubConfig};
 use vibecast_discovery::{CastAdvertisement, DiscoveryError, EurekaIdentity, EurekaServer};
@@ -363,6 +364,17 @@ pub async fn spawn(params: ReceiverParams) -> Result<RunningReceiver, ReceiverEr
         });
     }
 
+    // AirPlay is an extra: without it the receiver still does its main job.
+    let airplay = AirPlay::bind(&bind_host, &adv_name, &adv_id)
+        .await
+        .inspect_err(|error| tracing::warn!(%error, "AirPlay is not available"))
+        .ok();
+    #[cfg(feature = "mdns")]
+    let other_services = airplay.as_ref().map(AirPlay::services).unwrap_or_default();
+    if let Some(airplay) = airplay {
+        tasks.spawn(airplay.run(Arc::new(hub_handle.clone()), shutdown.clone()));
+    }
+
     // Advertisement identity is always computed (its instance/TXT are reported
     // to a frontend that owns discovery). The mDNS responder is only started
     // when this build compiles the `mdns` feature and was asked to advertise.
@@ -373,6 +385,7 @@ pub async fn spawn(params: ReceiverParams) -> Result<RunningReceiver, ReceiverEr
         Some(vibecast_discovery::MdnsResponder::start(
             &advertisement,
             &app_ids,
+            &other_services,
             bind_host.parse::<std::net::Ipv4Addr>().is_ok(),
         )?)
     } else {

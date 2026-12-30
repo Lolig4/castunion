@@ -35,6 +35,7 @@ class MirrorVideo(
     private var codec: MediaCodec? = null
     private val waiting = ArrayDeque<MirrorFrame>()
     private val freeInputs = ArrayDeque<Int>()
+    private var maxWaiting = MAX_WAITING
     private var needsKeyFrame = true
     private var firstFrameShown = false
     private var lastQueuedUs = 0L
@@ -42,8 +43,13 @@ class MirrorVideo(
     private var shown = 0
     private var late = 0
 
-    fun start(codecName: String) {
+    /** With [lossless] the sender cannot send a key frame when asked, only repeat itself. */
+    fun start(
+        codecName: String,
+        lossless: Boolean,
+    ) {
         handler.post {
+            maxWaiting = if (lossless) MAX_WAITING_LOSSLESS else MAX_WAITING
             mime =
                 when (codecName) {
                     "h264" -> MimeTypes.VIDEO_H264
@@ -86,7 +92,7 @@ class MirrorVideo(
         if (needsKeyFrame && !frame.keyFrame) return
         if (surface == null) return
         val active = codec ?: createCodec() ?: return
-        if (waiting.size >= MAX_WAITING) {
+        if (waiting.size >= maxWaiting) {
             Log.w(TAG, "video decoder is behind; waiting for a key frame")
             waiting.clear()
             needsKeyFrame = true
@@ -259,6 +265,7 @@ class MirrorVideo(
         const val MAX_HEIGHT = 1080
         const val MAX_INPUT_SIZE = 2 * 1024 * 1024
         const val MAX_WAITING = 60
+        const val MAX_WAITING_LOSSLESS = 20_000
         const val MAX_FAILURES = 5
         const val SURFACE_TIMEOUT_MS = 1_000L
 

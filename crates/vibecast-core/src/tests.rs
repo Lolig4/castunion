@@ -24,7 +24,9 @@ use vibecast_settings::{
     MemorySettingsPersistence, PlayerSettings, SettingsCatalog, SettingsService,
 };
 
-use crate::{AppRegistry, DeviceHub, DeviceHubHandle, DeviceIdentity, HubConfig, ProxyRegistrar};
+use crate::{
+    AppRegistry, DeviceHub, DeviceHubHandle, DeviceIdentity, Guest, HubConfig, ProxyRegistrar,
+};
 
 // -- fakes -----------------------------------------------------------------
 
@@ -475,6 +477,38 @@ async fn the_background_app_returns_once_another_app_ends() {
     let joined = next_json(&mut harness.client).await;
     assert_eq!(joined["requestId"], 9);
     assert_eq!(joined["status"]["applications"][0]["appId"], "APP2");
+}
+
+#[tokio::test]
+async fn a_guest_plays_unseen_and_yields_the_screen_again() {
+    let mut harness = setup().await;
+    launch(&mut harness.client).await;
+    harness.hub.open_if_idle("APP2").await.expect("hub");
+    let guest = Guest {
+        key: "guest",
+        app: Arc::new(FakeSession),
+        media: PlaybackMedia::new(
+            "",
+            vec![PlaybackStream::url("tcp://guest", "x/live")],
+            StreamType::Live,
+        ),
+    };
+    let controls = harness.hub.present(guest).await.expect("hub");
+    // The app it replaced is gone, and the guest itself never shows up.
+    assert_eq!(applications(&mut harness.client, 60).await, 0);
+
+    controls.set_volume(0.5, true).await;
+    controls.exit().await;
+    // The background app returns, which is none of the sender's business either.
+    assert_eq!(applications(&mut harness.client, 61).await, 0);
+    let commands = harness.player.commands();
+    assert!(matches!(commands[0], PlayerCommand::Load { .. }));
+    assert!(matches!(
+        commands[2],
+        PlayerCommand::Volume { muted: true, .. }
+    ));
+    assert!(matches!(commands.last(), Some(PlayerCommand::Stop { .. })));
+    assert!(harness.hub.pairing_code("APP2").await.is_some());
 }
 
 #[tokio::test]

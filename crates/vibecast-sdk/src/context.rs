@@ -47,6 +47,8 @@ pub trait PlaybackController: Send + Sync {
     async fn seek(&self, position: f64);
     /// Stop playback and clear the current media.
     async fn stop(&self);
+    /// Change the session's volume, relative to the receiver's.
+    async fn set_volume(&self, _level: f64, _muted: bool) {}
     /// Close the app, as if a sender had stopped it.
     async fn exit(&self) {
         self.stop().await;

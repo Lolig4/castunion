@@ -27,6 +27,7 @@ data class PlaybackSnapshot(
     val isLive: Boolean = false,
     val playbackSpeed: Float = 1.0f,
     val muted: Boolean = false,
+    val nowPlaying: NowPlaying? = null,
 )
 
 /** Listener notified on the main thread when playback or volume state changes. */
@@ -102,6 +103,7 @@ class ExoPlayerController(
     fun snapshot(): PlaybackSnapshot {
         val exo = player
         val media = activeMedia
+        val nowPlaying = (exo as? MirrorPlayer)?.nowPlaying
         val live = exo?.isCurrentMediaItemLive == true || media?.streamType == StreamKind.LIVE
         val posMs = exo?.currentPosition?.coerceAtLeast(0L) ?: 0L
         val exoDur = exo?.duration ?: C.TIME_UNSET
@@ -118,7 +120,10 @@ class ExoPlayerController(
                 else -> mediaDurMs
             }
         val bufMs = exo?.bufferedPosition?.coerceAtLeast(0L) ?: 0L
-        val title = media?.title?.takeIf { it.isNotBlank() } ?: context.getString(R.string.app_name)
+        val title =
+            nowPlaying?.title
+                ?: media?.title?.takeIf { it.isNotBlank() }
+                ?: context.getString(R.string.app_name)
         return PlaybackSnapshot(
             title = title,
             state = currentCastState,
@@ -128,6 +133,7 @@ class ExoPlayerController(
             isLive = live,
             playbackSpeed = playbackSpeed,
             muted = muted,
+            nowPlaying = nowPlaying,
         )
     }
 

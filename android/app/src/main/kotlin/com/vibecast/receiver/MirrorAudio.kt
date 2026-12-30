@@ -68,6 +68,10 @@ class MirrorAudio(
     private fun run() {
         var codec: MediaCodec? = null
         try {
+            if (format.codec == "pcm") {
+                playSamples()
+                return
+            }
             codec = createDecoder()
             while (running) {
                 queue.poll(POLL_MS, TimeUnit.MILLISECONDS)?.let { decode(codec, it) }
@@ -83,6 +87,15 @@ class MirrorAudio(
             codec?.release()
             track?.release()
             track = null
+        }
+    }
+
+    /** Audio that arrives decoded needs no codec. */
+    private fun playSamples() {
+        val output = openTrack(format.sampleRate, format.channels)
+        while (running) {
+            val frame = queue.poll(POLL_MS, TimeUnit.MILLISECONDS) ?: continue
+            play(output, ByteBuffer.wrap(frame.data), frame.dueNs)
         }
     }
 
@@ -217,9 +230,17 @@ class MirrorAudio(
         return buffer
     }
 
-    private fun openTrack(decoded: MediaFormat): AudioTrack {
-        sampleRate = decoded.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-        val channels = decoded.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+    private fun openTrack(decoded: MediaFormat): AudioTrack =
+        openTrack(
+            decoded.getInteger(MediaFormat.KEY_SAMPLE_RATE),
+            decoded.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
+        )
+
+    private fun openTrack(
+        rate: Int,
+        channels: Int,
+    ): AudioTrack {
+        sampleRate = rate
         frameBytes = channels * BYTES_PER_SAMPLE
         val output = createTrack(if (channels == 1) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO)
         track = output
@@ -254,7 +275,7 @@ class MirrorAudio(
     private companion object {
         const val TAG = "vibecast-mirror"
         const val BYTES_PER_SAMPLE = 2
-        const val QUEUE_FRAMES = 64
+        const val QUEUE_FRAMES = 256
         const val POLL_MS = 20L
         const val CODEC_WAIT_US = 10_000L
         const val SMOOTHING = 16
