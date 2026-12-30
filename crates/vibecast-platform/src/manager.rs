@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
 use vibecast_bridge::{PlayerBridge, PlayerEvent, PlayerRegistration};
@@ -55,6 +55,15 @@ pub trait PlayerObserver: Send + Sync {
     fn on_player_started(&self, _started: PlayerStarted) {}
     /// A player's receiver stopped and should be unregistered.
     fn on_player_stopped(&self, _player_id: &str) {}
+}
+
+/// Requests from a frontend to the orchestrator.
+pub(crate) enum ManagerCommand {
+    /// Create a YouTube TV code on one player's receiver.
+    YoutubeTvCode {
+        player_id: String,
+        reply: oneshot::Sender<Option<String>>,
+    },
 }
 
 /// Eureka identity fields shared across every per-player receiver.
@@ -118,6 +127,7 @@ impl PlayerManager {
     pub(crate) async fn run(
         mut self,
         mut events: mpsc::Receiver<PlayerEvent>,
+        mut commands: mpsc::Receiver<ManagerCommand>,
         shutdown: CancellationToken,
     ) {
         let period = Duration::from_secs_f64(self.config.cert_rotation_poll.max(1.0));
@@ -128,6 +138,7 @@ impl PlayerManager {
             tokio::select! {
                 () = shutdown.cancelled() => break,
                 _ = ticker.tick() => self.rotate_certificates().await,
+                Some(command) = commands.recv() => self.on_command(command),
                 event = events.recv() => match event {
                     Some(PlayerEvent::Registered {
                         registration,
@@ -150,6 +161,21 @@ impl PlayerManager {
             tracked.receiver.shutdown().await;
             if let Some(observer) = &self.config.observer {
                 observer.on_player_stopped(&player_id);
+            }
+        }
+    }
+
+    fn on_command(&self, command: ManagerCommand) {
+        match command {
+            ManagerCommand::YoutubeTvCode { player_id, reply } => {
+                let Some(tracked) = self.receivers.get(&player_id) else {
+                    let _ = reply.send(None);
+                    return;
+                };
+                let hub = tracked.receiver.hub_handle();
+                tokio::spawn(async move {
+                    let _ = reply.send(hub.pairing_code(vibecast_apps_youtube::APP_ID).await);
+                });
             }
         }
     }

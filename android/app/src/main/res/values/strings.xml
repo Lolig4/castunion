@@ -51,6 +51,12 @@
         <item quantity="other">Advertising %1$d players via mDNS</item>
     </plurals>
 
+    <string name="tv_code_title">YouTube TV code</string>
+    <string name="tv_code_card_subtitle">Link a phone that is on another network</string>
+    <string name="tv_code_pill">SHOW CODE</string>
+    <string name="tv_code_instructions">On your phone, open YouTube and go to Settings, then “Watch on TV”, and enter this code. Keep CastUnion running to stay linked.</string>
+    <string name="tv_code_failed">YouTube is not reachable. Trying again…</string>
+
     <string name="card_bridge_title">Connection Info</string>
     <string name="card_bridge_endpoint_format">%1$s · Model: %2$s</string>
     <string name="card_bridge_pending_format">Port %1$d · Model: %2$s</string>

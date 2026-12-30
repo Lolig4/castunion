@@ -189,6 +189,8 @@ class CastReceiverService :
         nativePlayer?.stop()
         val player = NativePlayer(this, playerPort)
         nativePlayer = player
+        val playerId = Settings(this).nativePlayerId()
+        TvCode.setSource { handle?.youtubeTvCode(playerId) }
         player.start()
     }
 
@@ -452,6 +454,7 @@ class CastReceiverService :
         // Stop the worker and any late main-handler posts from touching a
         // torn-down service (new handles, notification updates, retries).
         destroyed = true
+        TvCode.setSource(null)
         mainHandler.removeCallbacksAndMessages(null)
         val stoppingPlayer = nativePlayer
         nativePlayer = null

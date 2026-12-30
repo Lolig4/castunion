@@ -134,6 +134,11 @@ enum HubEvent {
     MediaResolved(MediaResolved),
     /// Playback initiated by an app-specific control channel.
     AppPlayback(AppPlaybackEvent),
+    /// Open an app on the receiver's own initiative and create a pairing code.
+    PairingCode {
+        app_id: String,
+        reply: tokio::sync::oneshot::Sender<Option<String>>,
+    },
     /// Stop all app sessions cleanly, then acknowledge (graceful shutdown).
     Shutdown(tokio::sync::oneshot::Sender<()>),
 }
@@ -195,6 +200,22 @@ impl DeviceHubHandle {
             .send(HubEvent::Report(report))
             .await
             .map_err(|_| HubClosed)
+    }
+
+    /// Create a pairing code for `app_id`, launching the app if it is not
+    /// running (which replaces another running app, as a sender's LAUNCH does).
+    ///
+    /// `None` if the app cannot be launched or offers no code.
+    pub async fn pairing_code(&self, app_id: &str) -> Option<String> {
+        let (reply, code) = tokio::sync::oneshot::channel();
+        self.tx
+            .send(HubEvent::PairingCode {
+                app_id: app_id.to_string(),
+                reply,
+            })
+            .await
+            .ok()?;
+        code.await.ok().flatten()
     }
 
     /// Stop all app sessions cleanly and wait for the hub to acknowledge.
@@ -382,6 +403,7 @@ impl DeviceHub {
             HubEvent::Report(report) => self.on_report(report).await,
             HubEvent::MediaResolved(resolved) => self.on_media_resolved(resolved).await,
             HubEvent::AppPlayback(event) => self.on_app_playback(event).await,
+            HubEvent::PairingCode { app_id, reply } => self.on_pairing_code(&app_id, reply).await,
             HubEvent::Shutdown(ack) => {
                 for session_id in self.sessions.keys().cloned().collect::<Vec<_>>() {
                     self.stop_session(&session_id).await;
@@ -499,19 +521,63 @@ impl DeviceHub {
         }
     }
 
+    async fn on_pairing_code(
+        &mut self,
+        app_id: &str,
+        reply: tokio::sync::oneshot::Sender<Option<String>>,
+    ) {
+        if let Err(reason) = self
+            .launch_app(app_id, LaunchCredentials::default(), 0)
+            .await
+        {
+            tracing::warn!(%app_id, reason, "cannot open app for pairing");
+            let _ = reply.send(None);
+            return;
+        }
+        let Some(session) = self.sessions.values().find(|s| s.app_id == app_id) else {
+            let _ = reply.send(None);
+            return;
+        };
+        // Off the mailbox: creating a code needs the app's backend.
+        let app = session.app.clone();
+        let ctx = session.ctx.clone();
+        tokio::spawn(async move {
+            let _ = reply.send(app.pairing_code(&ctx).await);
+        });
+    }
+
     async fn handle_launch(&mut self, conn_id: u64, source: &str, request: LaunchRequest) {
         tracing::info!(
             app_id = %request.app_id,
             request_id = request.request_id,
             "LAUNCH request"
         );
-        let Some(registered) = self.registry.get(&request.app_id) else {
-            tracing::warn!(app_id = %request.app_id, "LAUNCH_ERROR: app not registered");
-            let response =
-                LaunchErrorResponse::new(request.request_id, "Application not available");
+        let (credentials, credentials_type) = request.resolved_credentials();
+        let credentials = LaunchCredentials {
+            credentials,
+            credentials_type,
+        };
+        if let Err(reason) = self
+            .launch_app(&request.app_id, credentials, request.request_id)
+            .await
+        {
+            let response = LaunchErrorResponse::new(request.request_id, reason);
             self.send_to(conn_id, RECEIVER_0, source, ns::RECEIVER, &response)
                 .await;
-            return;
+        }
+    }
+
+    /// Launch `app_id`, or join it if it is already running, and broadcast the
+    /// resulting status. The error is the reason reported to a sender.
+    async fn launch_app(
+        &mut self,
+        app_id: &str,
+        credentials: LaunchCredentials,
+        request_id: i64,
+    ) -> Result<(), &'static str> {
+        let Some(registered) = self.registry.get(app_id) else {
+            tracing::warn!(%app_id, "LAUNCH_ERROR: app not registered");
+            return Err("Application not available");
         };
         let manifest = &registered.manifest;
         let settings = match self.player_settings.reader(manifest.app_key).await {
@@ -519,15 +585,11 @@ impl DeviceHub {
             Err(error) => {
                 tracing::warn!(
                     %error,
-                    app_id = %request.app_id,
+                    %app_id,
                     app_key = %manifest.app_key,
                     "LAUNCH_ERROR: app settings unavailable"
                 );
-                let response =
-                    LaunchErrorResponse::new(request.request_id, "Application launch failed");
-                self.send_to(conn_id, RECEIVER_0, source, ns::RECEIVER, &response)
-                    .await;
-                return;
+                return Err("Application launch failed");
             }
         };
 
@@ -536,12 +598,12 @@ impl DeviceHub {
         if self
             .sessions
             .values()
-            .any(|session| session.app_id == request.app_id)
+            .any(|session| session.app_id == app_id)
         {
-            tracing::info!(app_id = %request.app_id, "app already running; joining session");
-            let response = self.receiver_status(request.request_id);
+            tracing::info!(%app_id, "app already running; joining session");
+            let response = self.receiver_status(request_id);
             self.broadcast(RECEIVER_0, ns::RECEIVER, &response).await;
-            return;
+            return Ok(());
         }
 
         // LAUNCH replaces the current app: stop existing sessions first.
@@ -550,7 +612,6 @@ impl DeviceHub {
         }
 
         let session_id = Uuid::new_v4().to_string();
-        let (credentials, credentials_type) = request.resolved_credentials();
         let app_key = manifest.app_key;
         let data_dir = self.data_dir.join("apps").join(app_key);
         let _ = std::fs::create_dir_all(&data_dir);
@@ -560,7 +621,7 @@ impl DeviceHub {
         let ctx = AppContext::new(
             session_id.clone(),
             session_id.clone(),
-            request.app_id.clone(),
+            app_id.to_string(),
             self.http.clone(),
             ReceiverContext {
                 friendly_name: self.identity.friendly_name.clone(),
@@ -579,20 +640,10 @@ impl DeviceHub {
             session_id: session_id.clone(),
         }));
 
-        let app: Arc<dyn AppSession> = match registered
-            .provider
-            .launch(
-                &ctx,
-                LaunchCredentials {
-                    credentials,
-                    credentials_type,
-                },
-            )
-            .await
-        {
+        let app: Arc<dyn AppSession> = match registered.provider.launch(&ctx, credentials).await {
             Ok(session) => {
                 tracing::info!(
-                    app_id = %request.app_id,
+                    %app_id,
                     app_key = %app_key,
                     session_id = %session_id,
                     "app launched"
@@ -600,12 +651,8 @@ impl DeviceHub {
                 session
             }
             Err(error) => {
-                tracing::warn!(%error, app_id = %request.app_id, "app launch failed");
-                let response =
-                    LaunchErrorResponse::new(request.request_id, "Application launch failed");
-                self.send_to(conn_id, RECEIVER_0, source, ns::RECEIVER, &response)
-                    .await;
-                return;
+                tracing::warn!(%error, %app_id, "app launch failed");
+                return Err("Application launch failed");
             }
         };
 
@@ -624,7 +671,7 @@ impl DeviceHub {
         tokio::spawn(run_app_session(app.clone(), jobs_rx));
 
         let session = Session {
-            app_id: request.app_id.clone(),
+            app_id: app_id.to_string(),
             app_key: app_key.to_string(),
             display_name: manifest.display_name.to_string(),
             icon_url: manifest.icon_url.map(str::to_string),
@@ -642,8 +689,9 @@ impl DeviceHub {
         };
         self.sessions.insert(session_id, session);
 
-        let response = self.receiver_status(request.request_id);
+        let response = self.receiver_status(request_id);
         self.broadcast(RECEIVER_0, ns::RECEIVER, &response).await;
+        Ok(())
     }
 
     async fn stop_session(&mut self, session_id: &str) {

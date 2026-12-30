@@ -494,6 +494,8 @@ private fun StatusAndLogColumn(
             pill = lifecyclePill,
         )
 
+        YouTubeTvCodeCard(enabled = state.status.players.isNotEmpty())
+
         ConnectionInfoCard(state = state)
 
         BackgroundServiceCard(status = state.status)
@@ -550,6 +552,25 @@ private fun GoogleCastStatusCard(
         subtitle = subtitle,
         pill = pill,
     )
+}
+
+@Composable
+private fun YouTubeTvCodeCard(enabled: Boolean) {
+    var open by rememberSaveable { mutableStateOf(false) }
+
+    StatusActionCard(
+        title = stringResource(R.string.tv_code_title),
+        subtitle = stringResource(R.string.tv_code_card_subtitle),
+        pill =
+            StatusPillSpec(
+                label = stringResource(R.string.tv_code_pill),
+                color = MaterialTheme.colorScheme.primary,
+            ),
+        onClick = { open = enabled },
+    )
+    if (open) {
+        TvCodeDialog(onDismiss = { open = false })
+    }
 }
 
 @Composable

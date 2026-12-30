@@ -253,6 +253,21 @@ impl ReceiverHandle {
         }
     }
 
+    /// Create a YouTube TV code for `player_id` (blocking, up to ~20 s), opening
+    /// YouTube on that receiver. `None` if the receiver is not running, the
+    /// player is unknown, or YouTube is unreachable.
+    fn youtube_tv_code(&self, player_id: String) -> Option<String> {
+        // Release the lock before waiting, so `stop` is never held up.
+        let control = self
+            .state
+            .lock()
+            .expect("state mutex poisoned")
+            .running
+            .as_ref()?
+            .control();
+        self.runtime.block_on(control.youtube_tv_code(&player_id))
+    }
+
     /// Whether the receiver is currently running.
     fn is_running(&self) -> bool {
         self.state

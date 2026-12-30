@@ -154,6 +154,10 @@ impl AppSession for FakeSession {
         Ok(media)
     }
 
+    async fn pairing_code(&self, ctx: &AppContext) -> Option<String> {
+        Some(format!("code:{}", ctx.session_id))
+    }
+
     async fn on_message(
         &self,
         ctx: &AppContext,
@@ -371,6 +375,17 @@ async fn launch_injects_player_scoped_settings() {
         harness.launched_setting.lock().unwrap().as_deref(),
         Some("player override")
     );
+}
+
+#[tokio::test]
+async fn pairing_code_opens_the_app_once_without_a_sender() {
+    let mut harness = setup().await;
+    let first = harness.hub.pairing_code("APP1").await.expect("code");
+    // A second code comes from the same session, and a sender joins it.
+    assert_eq!(harness.hub.pairing_code("APP1").await, Some(first.clone()));
+    let transport = launch(&mut harness.client).await;
+    assert_eq!(first, format!("code:{transport}"));
+    assert_eq!(harness.hub.pairing_code("UNKNOWN").await, None);
 }
 
 #[tokio::test]

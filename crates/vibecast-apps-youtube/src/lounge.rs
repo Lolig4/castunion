@@ -51,6 +51,7 @@ pub(crate) struct LoungeConnection {
     bind_url: Url,
     bound: BoundSession,
     screen_id: String,
+    screen_id_secret: String,
     device_id: String,
     lounge_token: String,
     refresh_interval_ms: Option<u64>,
@@ -63,6 +64,8 @@ pub(crate) struct LoungeConnection {
 #[derive(Clone)]
 pub(crate) struct LoungeIdentity {
     pub(crate) screen_id: String,
+    /// Proves ownership of the screen; never sent to senders or logged.
+    pub(crate) screen_id_secret: String,
     pub(crate) device_id: String,
     pub(crate) lounge_token: String,
     pub(crate) refresh_interval_ms: Option<u64>,
@@ -194,6 +197,7 @@ impl LoungeConnection {
             bind_url,
             bound,
             screen_id: screen.screen_id,
+            screen_id_secret: screen.screen_id_secret,
             device_id,
             lounge_token,
             refresh_interval_ms: token.refresh_interval_ms,
@@ -207,6 +211,7 @@ impl LoungeConnection {
     pub(crate) fn identity(&self) -> LoungeIdentity {
         LoungeIdentity {
             screen_id: self.screen_id.clone(),
+            screen_id_secret: self.screen_id_secret.clone(),
             device_id: self.device_id.clone(),
             lounge_token: self.lounge_token.clone(),
             refresh_interval_ms: self.refresh_interval_ms,
@@ -1027,6 +1032,51 @@ async fn lounge_token(
         .ok_or(LoungeError::Protocol("token response omitted screen"))
 }
 
+/// Creates the code a user types under "Link with TV code" in the YouTube app.
+/// Every call returns a new short-lived code for the same screen.
+pub(crate) async fn pairing_code(
+    http: &reqwest::Client,
+    identity: &LoungeIdentity,
+    screen_name: &str,
+) -> Result<String, LoungeError> {
+    let base = Url::parse(LOUNGE_BASE).map_err(|_| LoungeError::Protocol("invalid base URL"))?;
+    pairing_code_at(http, &base, identity, screen_name).await
+}
+
+async fn pairing_code_at(
+    http: &reqwest::Client,
+    base: &Url,
+    identity: &LoungeIdentity,
+    screen_name: &str,
+) -> Result<String, LoungeError> {
+    let body = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("access_type", "permanent")
+        .append_pair("app", "lb-v4")
+        .append_pair("lounge_token", &identity.lounge_token)
+        .append_pair("screen_id", &identity.screen_id)
+        .append_pair("screenIdSecret", &identity.screen_id_secret)
+        .append_pair("screen_name", screen_name)
+        .append_pair("device_id", &identity.device_id)
+        .finish();
+    let response = http
+        .post(join(base, "pairing/get_pairing_code")?)
+        .query(&[("ctx", "pair")])
+        .header("User-Agent", USER_AGENT)
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .body(body)
+        .send()
+        .await?
+        .error_for_status()?
+        .text()
+        .await?;
+    let code: String = response.chars().filter(char::is_ascii_digit).collect();
+    if code.len() == 12 {
+        Ok(code)
+    } else {
+        Err(LoungeError::Protocol("unexpected pairing code"))
+    }
+}
+
 fn token_refresh_at(refresh_interval_ms: Option<u64>) -> tokio::time::Instant {
     let interval = refresh_interval_ms
         .map(Duration::from_millis)
@@ -1160,6 +1210,33 @@ mod tests {
 
     fn frame(value: &str) -> String {
         format!("{}\n{}\n", value.len(), value)
+    }
+
+    #[tokio::test]
+    async fn pairing_code_proves_screen_ownership() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/pairing/get_pairing_code"))
+            .and(wiremock::matchers::query_param("ctx", "pair"))
+            .and(wiremock::matchers::body_string_contains(
+                "screen_id=screen&screenIdSecret=secret&screen_name=Living+Room",
+            ))
+            .respond_with(ResponseTemplate::new(200).set_body_string("680133080419"))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let identity = LoungeIdentity {
+            screen_id: "screen".into(),
+            screen_id_secret: "secret".into(),
+            device_id: "device".into(),
+            lounge_token: "token".into(),
+            refresh_interval_ms: None,
+        };
+        let base = Url::parse(&server.uri()).unwrap();
+        let code = pairing_code_at(&reqwest::Client::new(), &base, &identity, "Living Room")
+            .await
+            .unwrap();
+        assert_eq!(code, "680133080419");
     }
 
     #[test]
@@ -1324,6 +1401,7 @@ mod tests {
                 ofs: 0,
             },
             screen_id: String::new(),
+            screen_id_secret: "secret".into(),
             device_id: String::new(),
             lounge_token: String::new(),
             refresh_interval_ms: None,
@@ -1622,6 +1700,7 @@ mod tests {
                 ofs: 0,
             },
             screen_id: "screen-id".to_string(),
+            screen_id_secret: "secret".into(),
             device_id: "lounge-device".to_string(),
             lounge_token: "stale-token".to_string(),
             refresh_interval_ms: Some(1),
@@ -1702,6 +1781,7 @@ mod tests {
                 ofs: 0,
             },
             screen_id: "screen-id".to_string(),
+            screen_id_secret: "secret".into(),
             device_id: "lounge-device".to_string(),
             lounge_token: "lounge-token".to_string(),
             refresh_interval_ms: None,

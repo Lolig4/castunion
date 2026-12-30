@@ -250,6 +250,13 @@ pub trait AppSession: Send + Sync {
     /// Called when canonical playback state changes.
     async fn on_playback_update(&self, _ctx: &AppContext, _state: PlaybackState) {}
 
+    /// Create a short-lived code a sender can enter to link with this session
+    /// without discovering the receiver on its network. `None` when the app has
+    /// no such mechanism or its service is unreachable.
+    async fn pairing_code(&self, _ctx: &AppContext) -> Option<String> {
+        None
+    }
+
     /// Called before the session is torn down.
     async fn on_stop(&self, _ctx: &AppContext) {}
 }

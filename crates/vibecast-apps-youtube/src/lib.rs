@@ -21,7 +21,11 @@ use lounge::{LoungeCommand, LoungeConnection, LoungeIdentity};
 use resolver::{PreferredVideoCodec, ResolveError, Resolver, PREFERRED_VIDEO_CODEC_KEY};
 use sponsorblock::SponsorBlock;
 
-const APP_IDS: &[&str] = &["233637DE"];
+/// Cast application id of the YouTube app.
+pub const APP_ID: &str = "233637DE";
+const APP_IDS: &[&str] = &[APP_ID];
+/// How long a pairing code request waits for the Lounge to come up.
+const PAIRING_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 const MDX_NAMESPACE: &str = "urn:x-cast:com.google.youtube.mdx";
 const CUSTOM_DATA_NAMESPACE: &str = "urn:x-cast:com.google.cast.customdata";
 const ICON_URL: &str = "https://www.gstatic.com/youtube/img/branding/favicon/favicon_144x144.png";
@@ -179,6 +183,24 @@ impl AppSession for YouTubeSession {
         {
             self.playback.seek(target).await;
         }
+    }
+
+    async fn pairing_code(&self, ctx: &AppContext) -> Option<String> {
+        let mut identity = self.identity.clone();
+        let request = async {
+            // A new session registers its screen in the background first.
+            let identity = identity.wait_for(Option::is_some).await.ok()?.clone()?;
+            lounge::pairing_code(&ctx.http, &identity, &ctx.receiver.friendly_name)
+                .await
+                .inspect_err(|error| tracing::warn!(%error, "YouTube TV code request failed"))
+                .ok()
+        };
+        tokio::time::timeout(PAIRING_TIMEOUT, request)
+            .await
+            .unwrap_or_else(|_| {
+                tracing::warn!("YouTube TV code request timed out");
+                None
+            })
     }
 
     async fn on_stop(&self, _ctx: &AppContext) {
@@ -611,6 +633,7 @@ mod tests {
         identity_tx
             .send(Some(LoungeIdentity {
                 screen_id: "screen".into(),
+                screen_id_secret: "secret".into(),
                 device_id: "device".into(),
                 lounge_token: "token".into(),
                 refresh_interval_ms: Some(1_123_200_000),

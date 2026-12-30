@@ -51,7 +51,7 @@ use vibecast_settings::{
     SettingsCatalog, SettingsPersistence, SettingsService, SettingsServiceError,
 };
 
-use manager::{EurekaConfig, ManagerConfig, PlayerManager};
+use manager::{EurekaConfig, ManagerCommand, ManagerConfig, PlayerManager};
 
 pub use config::{
     CastConfig, CastDeviceCapabilities, Config, ConfigError, DeviceConfig, NetworkConfig,
@@ -174,13 +174,43 @@ pub struct RunningReceiver {
     shutdown: CancellationToken,
     manager: tokio::task::JoinHandle<()>,
     bridge: Arc<PlayerBridge>,
+    control: ReceiverControl,
     /// Player-bridge port actually serving (players connect here to register).
     pub player_port: u16,
     /// Best-effort LAN IP the receiver reports to senders.
     pub local_ip: String,
 }
 
+/// A cloneable handle for requests to a running server's receivers.
+#[derive(Clone)]
+pub struct ReceiverControl {
+    commands: mpsc::Sender<ManagerCommand>,
+}
+
+impl ReceiverControl {
+    /// Open YouTube on `player_id`'s receiver and create a TV code, which links a
+    /// phone over the internet instead of local discovery. `None` if the player
+    /// is not registered or YouTube is unreachable.
+    pub async fn youtube_tv_code(&self, player_id: &str) -> Option<String> {
+        let (reply, code) = tokio::sync::oneshot::channel();
+        self.commands
+            .send(ManagerCommand::YoutubeTvCode {
+                player_id: player_id.to_string(),
+                reply,
+            })
+            .await
+            .ok()?;
+        code.await.ok().flatten()
+    }
+}
+
 impl RunningReceiver {
+    /// A handle for requests to the running receivers.
+    #[must_use]
+    pub fn control(&self) -> ReceiverControl {
+        self.control.clone()
+    }
+
     /// Cooperatively tear everything down: cancel the orchestrator (which stops
     /// every per-player receiver), then stop the shared bridge.
     pub async fn shutdown(mut self) {
@@ -306,12 +336,14 @@ pub async fn run(
     };
     let shutdown = CancellationToken::new();
     let manager = PlayerManager::new(manager_config, bundle);
-    let manager_task = tokio::spawn(manager.run(events_rx, shutdown.clone()));
+    let (commands, commands_rx) = mpsc::channel(8);
+    let manager_task = tokio::spawn(manager.run(events_rx, commands_rx, shutdown.clone()));
 
     Ok(RunningReceiver {
         shutdown,
         manager: manager_task,
         bridge,
+        control: ReceiverControl { commands },
         player_port,
         local_ip,
     })

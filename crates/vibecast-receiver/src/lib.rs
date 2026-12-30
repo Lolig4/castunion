@@ -163,6 +163,12 @@ impl RunningReceiver {
         }
     }
 
+    /// A handle for driving this receiver's device hub.
+    #[must_use]
+    pub fn hub_handle(&self) -> DeviceHubHandle {
+        self.hub_handle.clone()
+    }
+
     /// Cooperatively tear this receiver down: stop advertising, stop app
     /// sessions cleanly, then cancel and await the supervised tasks.
     pub async fn shutdown(self) {
