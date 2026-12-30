@@ -33,6 +33,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 use vibecast_apps_dazn::Dazn;
+use vibecast_apps_default::DefaultMedia;
 use vibecast_apps_primevideo::PrimeVideo;
 use vibecast_apps_svtplay::SvtPlay;
 use vibecast_apps_tv4play::Tv4Play;
@@ -392,6 +393,7 @@ pub fn install_default_crypto_provider() {
 /// The compiled-in app providers.
 fn build_app_providers() -> Vec<Arc<dyn AppProvider>> {
     vec![
+        Arc::new(DefaultMedia::new()),
         Arc::new(SvtPlay::new()),
         Arc::new(Tv4Play::new()),
         Arc::new(Viaplay::new()),
@@ -690,6 +692,7 @@ mod tests {
     fn app_providers_are_registered() {
         let providers = build_app_providers();
         let keys: Vec<&str> = providers.iter().map(|app| app.manifest().app_key).collect();
+        assert!(keys.contains(&"default"));
         assert!(keys.contains(&"svtplay"));
         assert!(keys.contains(&"tv4play"));
         assert!(keys.contains(&"viaplay"));

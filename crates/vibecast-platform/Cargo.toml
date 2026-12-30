@@ -25,6 +25,7 @@ vibecast-receiver = { path = "../vibecast-receiver" }
 vibecast-sdk = { path = "../vibecast-sdk" }
 vibecast-settings = { path = "../vibecast-settings" }
 vibecast-messages = { path = "../vibecast-messages" }
+vibecast-apps-default = { path = "../vibecast-apps-default" }
 vibecast-apps-svtplay = { path = "../vibecast-apps-svtplay" }
 vibecast-apps-tv4play = { path = "../vibecast-apps-tv4play" }
 vibecast-apps-viaplay = { path = "../vibecast-apps-viaplay" }

@@ -3755,6 +3755,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "vibecast-apps-default"
+version = "0.2.2"
+dependencies = [
+ "async-trait",
+ "reqwest",
+ "tokio",
+ "tracing",
+ "url",
+ "vibecast-sdk",
+]
+
+[[package]]
 name = "vibecast-apps-primevideo"
 version = "0.2.2"
 dependencies = [
@@ -3974,6 +3986,7 @@ dependencies = [
  "tracing",
  "uuid",
  "vibecast-apps-dazn",
+ "vibecast-apps-default",
  "vibecast-apps-primevideo",
  "vibecast-apps-svtplay",
  "vibecast-apps-tv4play",
