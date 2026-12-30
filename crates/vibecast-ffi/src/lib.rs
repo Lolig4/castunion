@@ -345,6 +345,7 @@ fn init_logging() {
 
             if let Ok(writer) = LogcatMakeWriter::new(LogcatTag::Fixed("vibecast".to_owned())) {
                 let _ = tracing_subscriber::fmt()
+                    .with_env_filter(android_log_filter())
                     .event_format(Format::default().with_level(true).without_time())
                     // Tee every formatted line into the fan-out queue for the
                     // foreign LogSink (see `set_log_sink`); logcat stays the
@@ -368,6 +369,24 @@ fn init_logging() {
                 .try_init();
         }
     });
+}
+
+/// Log filter from the `debug.vibecast.log` system property, defaulting to `info`.
+///
+/// Android apps inherit no useful environment, so `RUST_LOG` is out of reach; a
+/// `debug.*` property can be set over adb without rebuilding:
+/// `adb shell setprop debug.vibecast.log info,vibecast_cast=trace`.
+#[cfg(target_os = "android")]
+fn android_log_filter() -> tracing_subscriber::EnvFilter {
+    std::process::Command::new("/system/bin/getprop")
+        .arg("debug.vibecast.log")
+        .output()
+        .ok()
+        .and_then(|out| String::from_utf8(out.stdout).ok())
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .and_then(|value| tracing_subscriber::EnvFilter::try_new(value).ok())
+        .unwrap_or_else(|| tracing_subscriber::EnvFilter::new("info"))
 }
 
 #[cfg(test)]

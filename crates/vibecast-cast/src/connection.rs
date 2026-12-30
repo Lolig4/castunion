@@ -136,9 +136,11 @@ pub async fn run_connection<S>(
         tx,
     };
 
+    let writer_peer = Arc::clone(&peer);
     // Writer task: drains outbound messages onto the wire. Aborted on drop.
     let _writer = AbortGuard(tokio::spawn(async move {
         while let Some(message) = rx.recv().await {
+            trace_payload("send", &writer_peer, &message);
             if sink.send(message).await.is_err() {
                 break;
             }
@@ -157,6 +159,7 @@ pub async fn run_connection<S>(
     loop {
         match reader.next().await {
             Some(Ok(message)) => {
+                trace_payload("recv", &peer, &message);
                 if !dispatch(message, &auth, &handle, &events).await {
                     break;
                 }
@@ -172,6 +175,23 @@ pub async fn run_connection<S>(
 
     tracing::info!(peer = %peer, "connection closed");
     let _ = events.send(ServerEvent::Disconnected { id, peer }).await;
+}
+
+/// Log a full message at `trace`. Payloads can carry sender tokens, so they never
+/// appear at `debug` or above.
+fn trace_payload(direction: &str, peer: &str, message: &CastMessage) {
+    if message.namespace == ns::HEARTBEAT {
+        return;
+    }
+    tracing::trace!(
+        peer = %peer,
+        ns = %message.namespace,
+        src = %message.source_id,
+        dst = %message.destination_id,
+        binary_len = message.payload_binary.as_deref().map_or(0, <[u8]>::len),
+        payload = %message.payload_utf8.as_deref().unwrap_or(""),
+        "{direction}"
+    );
 }
 
 /// Route one message. Returns `false` if the connection should shut down.
