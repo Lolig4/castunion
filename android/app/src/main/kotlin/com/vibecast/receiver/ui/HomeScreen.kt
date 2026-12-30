@@ -207,7 +207,7 @@ private fun HeroBrandHeader(statusPill: StatusPillSpec) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Image(
-            painter = painterResource(id = R.drawable.ic_launcher),
+            painter = painterResource(id = R.drawable.ic_logo),
             contentDescription = stringResource(R.string.app_name),
             modifier =
                 Modifier

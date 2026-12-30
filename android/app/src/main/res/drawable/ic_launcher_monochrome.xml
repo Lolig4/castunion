@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- One line draws C and U, together a screen around a play sign. -->
+    <group
+        android:scaleX="0.56"
+        android:scaleY="0.56"
+        android:translateX="26"
+        android:translateY="26">
+        <path
+            android:strokeColor="#FFFFFF"
+            android:pathData="M44,20H32A24,24 0,0 0,8 44V56A24,24 0,0 0,32 80H68A24,24 0,0 0,92 56V20"
+            android:strokeWidth="15"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M42,34L62,47L42,60z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="8"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
