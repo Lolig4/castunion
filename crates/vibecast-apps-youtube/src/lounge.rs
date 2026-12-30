@@ -1040,7 +1040,17 @@ pub(crate) async fn pairing_code(
     screen_name: &str,
 ) -> Result<String, LoungeError> {
     let base = Url::parse(LOUNGE_BASE).map_err(|_| LoungeError::Protocol("invalid base URL"))?;
-    pairing_code_at(http, &base, identity, screen_name).await
+    pairing_code_at(http, &base, identity, &code_link_name(screen_name)).await
+}
+
+/// Names the TV-code link so the phone's device list tells it apart from the
+/// Cast entry: `Name [CastUnion]` becomes `Name [CastUnion Code]`.
+fn code_link_name(friendly_name: &str) -> String {
+    let base = friendly_name
+        .strip_suffix("[CastUnion]")
+        .unwrap_or(friendly_name)
+        .trim_end();
+    format!("{base} [CastUnion Code]")
 }
 
 async fn pairing_code_at(
@@ -1109,7 +1119,7 @@ fn build_bind_url(
 ) -> Result<Url, LoungeError> {
     let mut url = join(base, "bc/bind")?;
     let device_info = serde_json::json!({
-        "brand": "vibecast",
+        "brand": "CastUnion",
         "model": receiver.device_model,
         "year": 0,
         "os": "Android",
@@ -1210,6 +1220,12 @@ mod tests {
 
     fn frame(value: &str) -> String {
         format!("{}\n{}\n", value.len(), value)
+    }
+
+    #[test]
+    fn code_link_is_told_apart_from_the_cast_entry() {
+        assert_eq!(code_link_name("TV [CastUnion]"), "TV [CastUnion Code]");
+        assert_eq!(code_link_name("TV"), "TV [CastUnion Code]");
     }
 
     #[tokio::test]
