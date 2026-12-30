@@ -65,6 +65,9 @@ class CastReceiverService :
     private var handle: ReceiverHandle? = null
 
     @Volatile
+    private var nativePlayer: NativePlayer? = null
+
+    @Volatile
     private var wifiLock: WifiManager.WifiLock? = null
 
     // Set (on main) once the service is being destroyed; read anywhere so the
@@ -159,11 +162,15 @@ class CastReceiverService :
         try {
             newHandle.start(config, this)
             // start() is blocking; returning without error means the bridge is
-            // listening. No Cast device exists until a player registers.
+            // listening. Connect the built-in TV player so this device advertises
+            // itself as a Cast target immediately.
             retryCount = 0
             cancelRetry()
             val host = lanIp ?: "this tv"
             connectionHint = "$host:${settings.playerPort}"
+            if (!destroyed) {
+                startNativePlayer(settings.playerPort.toInt())
+            }
             mainHandler.post { refreshRunningState() }
         } catch (error: Exception) {
             // Clear the handle so the `handle != null` guard above doesn't wedge
@@ -176,6 +183,13 @@ class CastReceiverService :
             val delay = nextBackoff()
             scheduleRetry(delay, ReceiverLifecycle.ERROR, "start failed ($reason)")
         }
+    }
+
+    private fun startNativePlayer(playerPort: Int) {
+        nativePlayer?.stop()
+        val player = NativePlayer(this, playerPort)
+        nativePlayer = player
+        player.start()
     }
 
     // --- ReceiverObserver: invoked from Rust/Tokio worker threads ---
@@ -439,6 +453,9 @@ class CastReceiverService :
         // torn-down service (new handles, notification updates, retries).
         destroyed = true
         mainHandler.removeCallbacksAndMessages(null)
+        val stoppingPlayer = nativePlayer
+        nativePlayer = null
+        stoppingPlayer?.stop()
         registrations.keys.toList().forEach { unregisterPlayer(it) }
         ReceiverState.update(
             ReceiverStatus(ReceiverLifecycle.STOPPED, players = emptyList()),

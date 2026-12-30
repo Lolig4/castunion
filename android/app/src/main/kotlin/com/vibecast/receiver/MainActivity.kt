@@ -2,7 +2,6 @@ package com.vibecast.receiver
 
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings as AndroidSettings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -14,6 +13,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import com.vibecast.receiver.ui.DashboardUiState
 import com.vibecast.receiver.ui.HomeScreen
 import com.vibecast.receiver.ui.theme.CastUnionTheme
+import android.provider.Settings as AndroidSettings
 
 /**
  * CastUnion receiver dashboard backed by Jetpack Compose and Material 3.

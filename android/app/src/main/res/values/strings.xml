@@ -29,20 +29,20 @@
     <string name="status_box_label_starting">STARTING RECEIVER</string>
     <string name="status_box_label_error">RECEIVER ERROR</string>
     <string name="status_box_label_stopped">RECEIVER STOPPED</string>
-    <string name="status_box_waiting_desc">Player bridge is listening on your local network. Connect a player to advertise a Cast device.</string>
+    <string name="status_box_waiting_desc">Built-in TV player is connecting to the local bridge. External players can also connect on your LAN.</string>
     <string name="status_box_starting_desc">Initializing CastV2 receiver and local player bridge…</string>
     <string name="status_box_stopped_desc">The receiver service is not running.</string>
     <string name="status_box_error_fallback">Unable to start the receiver. Retrying automatically…</string>
     <string name="status_box_error_retrying">%1$s · Retrying automatically</string>
 
     <string name="guide_title">QUICK START</string>
-    <string name="guide_step_1">Connect your phone, player, and TV to the same Wi-Fi or LAN</string>
-    <string name="guide_step_2">Connect a player (Kodi add-on or browser) to the address above</string>
-    <string name="guide_step_3">Select the advertised device from any Google Cast app</string>
+    <string name="guide_step_1">Connect your phone and TV to the same Wi-Fi or LAN</string>
+    <string name="guide_step_2">Built-in TV player registers automatically (Kodi or browser players can also connect)</string>
+    <string name="guide_step_3">Select this TV from any Google Cast app to start playing</string>
 
     <string name="section_protocols">PROTOCOLS &amp; STATUS</string>
     <string name="protocol_google_cast_title">Google Cast</string>
-    <string name="protocol_google_cast_ready">Bridge ready · waiting for a player to advertise</string>
+    <string name="protocol_google_cast_ready">Bridge ready · connecting built-in TV player</string>
     <string name="protocol_google_cast_starting">Starting CastV2 receiver service…</string>
     <string name="protocol_google_cast_error">Needs attention · retrying automatically</string>
     <string name="protocol_google_cast_stopped">Service stopped</string>
@@ -77,4 +77,24 @@
     <string name="log_pill_show">SHOW</string>
     <string name="log_pill_hide">HIDE</string>
     <string name="log_empty_placeholder">Waiting for receiver events…</string>
+
+    <string name="osd_live">LIVE</string>
+    <string name="osd_paused">Paused</string>
+    <string name="osd_playing">Playing</string>
+    <string name="osd_loading">Loading…</string>
+    <string name="osd_muted">Muted</string>
+    <string name="osd_watched_format">Watched  %1$s</string>
+    <string name="osd_volume_percent">%1$d%%</string>
+    <string name="osd_clock_pair">%1$s / %2$s</string>
+    <string name="osd_speed_label">Playback speed</string>
+    <string name="osd_back_again">Press Back again to stop</string>
+    <string name="osd_back_again_sub">Playback will return to Cast receiver</string>
+    <string name="osd_key_ok">OK</string>
+    <string name="osd_key_seek">◀ ▶</string>
+    <string name="osd_key_speed">▼</string>
+    <string name="osd_key_back">BACK</string>
+    <string name="osd_legend_play_pause">Play / Pause</string>
+    <string name="osd_legend_seek">Seek</string>
+    <string name="osd_legend_speed">Speed</string>
+    <string name="osd_legend_exit">Exit</string>
 </resources>

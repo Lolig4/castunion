@@ -688,7 +688,7 @@ private fun HomeScreenTvPreview() {
                     status =
                         ReceiverStatus(
                             lifecycle = ReceiverLifecycle.RUNNING,
-                            players = listOf("Kodi [vibecast]"),
+                            players = listOf("Living Room TV (TV) [vibecast]"),
                             connectionHint = "192.168.1.42:8010",
                         ),
                     logText = "16:40:01 starting receiver (player bridge port 8010)\n16:40:02 NSD registered",

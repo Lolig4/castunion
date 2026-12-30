@@ -256,6 +256,13 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.media3.datasource)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.exoplayer.dash)
+    implementation(libs.androidx.media3.exoplayer.hls)
+    implementation(libs.androidx.media3.exoplayer.smoothstreaming)
+    implementation(libs.androidx.media3.ui)
+    implementation(libs.okhttp)
     // JNA (@aar bundles the native dispatch libs per ABI) — required by the
     // UniFFI-generated Kotlin bindings.
     implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
