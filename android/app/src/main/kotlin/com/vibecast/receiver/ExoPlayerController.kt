@@ -354,7 +354,9 @@ class ExoPlayerController(
 
     private fun buildPlayer(): ExoPlayer {
         val renderersFactory =
-            DefaultRenderersFactory(context).setEnableDecoderFallback(true)
+            DefaultRenderersFactory(context)
+                .setEnableDecoderFallback(true)
+                .setMediaCodecSelector(DebugCodecSelector)
         val audioAttributes =
             AudioAttributes
                 .Builder()
