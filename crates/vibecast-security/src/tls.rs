@@ -7,6 +7,8 @@
 use std::sync::Arc;
 
 use arc_swap::ArcSwap;
+use rustls::crypto::aws_lc_rs::{default_provider, kx_group};
+use rustls::crypto::CryptoProvider;
 use rustls::server::{ClientHello, ResolvesServerCert, ServerConfig};
 use rustls::sign::CertifiedKey;
 use rustls_pki_types::pem::PemObject;
@@ -52,7 +54,13 @@ impl ResolvesServerCert for CertResolver {
 ///
 /// No client authentication is required (matching a real Cast receiver).
 pub fn server_config(resolver: Arc<dyn ResolvesServerCert>) -> Result<ServerConfig, SecurityError> {
-    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    // Google Cast on Android sends only an X25519 key share and hangs up when
+    // asked for another group. rustls ranks P-384 above X25519 whatever the
+    // order here, so P-384 must not be offered at all.
+    let provider = Arc::new(CryptoProvider {
+        kx_groups: vec![kx_group::X25519, kx_group::SECP256R1],
+        ..default_provider()
+    });
     let config = ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
         .map_err(|e| SecurityError::Tls(e.to_string()))?

@@ -249,13 +249,43 @@ impl rustls::client::danger::ServerCertVerifier for NoVerify {
 }
 
 fn client_config() -> rustls::ClientConfig {
-    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    client_config_with(rustls::crypto::aws_lc_rs::default_provider())
+}
+
+fn client_config_with(provider: rustls::crypto::CryptoProvider) -> rustls::ClientConfig {
+    let provider = Arc::new(provider);
     rustls::ClientConfig::builder_with_provider(provider.clone())
         .with_safe_default_protocol_versions()
         .unwrap()
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(NoVerify(provider)))
         .with_no_client_auth()
+}
+
+#[tokio::test]
+async fn android_sender_completes_the_handshake_without_a_retry() {
+    use rustls::crypto::aws_lc_rs::{default_provider, kx_group};
+
+    let (auth, _) = real_auth_material();
+    let resolver = vibecast_security::CertResolver::new(&auth.bundle).unwrap();
+    let config = vibecast_security::server_config(resolver).unwrap();
+    // The groups a Pixel 7 offers; its only key share is for the first one.
+    let client = client_config_with(rustls::crypto::CryptoProvider {
+        kx_groups: vec![kx_group::X25519, kx_group::SECP256R1, kx_group::SECP384R1],
+        ..default_provider()
+    });
+
+    let (near, far) = tokio::io::duplex(16 * 1024);
+    let server_name = rustls_pki_types::ServerName::try_from("localhost").unwrap();
+    let (tls, accepted) = tokio::join!(
+        tokio_rustls::TlsConnector::from(Arc::new(client)).connect(server_name, near),
+        tokio_rustls::TlsAcceptor::from(Arc::new(config)).accept(far),
+    );
+    accepted.unwrap();
+    assert_eq!(
+        tls.unwrap().get_ref().1.handshake_kind(),
+        Some(rustls::HandshakeKind::Full)
+    );
 }
 
 #[tokio::test]
