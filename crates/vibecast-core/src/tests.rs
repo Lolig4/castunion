@@ -512,6 +512,22 @@ async fn load_failure_sends_load_failed() {
 }
 
 #[tokio::test]
+async fn failed_load_stops_the_previous_playback() {
+    let mut harness = setup().await;
+    let client = &mut harness.client;
+    let transport = launch(client).await;
+    for content_id in ["abc", "fail"] {
+        let load =
+            format!(r#"{{"type":"LOAD","requestId":2,"media":{{"contentId":"{content_id}"}}}}"#);
+        send(client, ns::MEDIA, &transport, &load).await;
+    }
+    while next_json(client).await["type"] != "LOAD_FAILED" {}
+
+    let commands = harness.player.commands();
+    assert!(matches!(commands.last(), Some(PlayerCommand::Stop { .. })));
+}
+
+#[tokio::test]
 async fn primary_player_report_broadcasts_status() {
     let mut harness = setup().await;
     let transport = {
@@ -657,13 +673,14 @@ async fn app_driven_playback_uses_canonical_media_path() {
 
     let commands = harness.player.commands();
     assert!(matches!(commands[0], PlayerCommand::Load { .. }));
-    assert!(matches!(commands[1], PlayerCommand::Pause { .. }));
+    assert!(matches!(commands[1], PlayerCommand::Volume { .. }));
+    assert!(matches!(commands[2], PlayerCommand::Pause { .. }));
     assert!(matches!(
-        commands[2],
+        commands[3],
         PlayerCommand::Seek { position: 33.0, .. }
     ));
-    assert!(matches!(commands[3], PlayerCommand::Play { .. }));
-    assert!(matches!(commands[4], PlayerCommand::Stop { .. }));
+    assert!(matches!(commands[4], PlayerCommand::Play { .. }));
+    assert!(matches!(commands[5], PlayerCommand::Stop { .. }));
 }
 
 /// An app session whose `resolve_license` reverses the challenge instead of
@@ -832,4 +849,47 @@ async fn platform_set_volume_broadcasts_receiver_status() {
     assert_eq!(reply["status"]["volume"]["level"], 0.5);
     // muted was omitted, so it stays at its prior value.
     assert_eq!(reply["status"]["volume"]["muted"], false);
+}
+
+#[tokio::test]
+async fn device_volume_reaches_sender_and_player_while_connected_to_an_app() {
+    let mut harness = setup().await;
+    let client = &mut harness.client;
+    let transport = launch(client).await;
+    // The same sender id now holds connections to receiver-0 and to the app.
+    send(client, ns::CONNECTION, &transport, r#"{"type":"CONNECT"}"#).await;
+    let _ = next_json(client).await; // connect status
+
+    send(
+        client,
+        ns::MEDIA,
+        &transport,
+        r#"{"type":"SET_VOLUME","requestId":2,"mediaSessionId":1,"volume":{"level":0.5}}"#,
+    )
+    .await;
+    assert_eq!(next_json(client).await["type"], "MEDIA_STATUS");
+    send(
+        client,
+        ns::RECEIVER,
+        "receiver-0",
+        r#"{"type":"SET_VOLUME","requestId":3,"volume":{"level":0.5}}"#,
+    )
+    .await;
+    let reply = next_json(client).await;
+    assert_eq!(reply["type"], "RECEIVER_STATUS");
+    assert_eq!(reply["requestId"], 3);
+
+    // The player command follows the broadcast; a round trip orders the check.
+    send(
+        client,
+        ns::RECEIVER,
+        "receiver-0",
+        r#"{"type":"GET_STATUS","requestId":4}"#,
+    )
+    .await;
+    assert_eq!(next_json(client).await["requestId"], 4);
+    assert!(matches!(
+        harness.player.commands().last(),
+        Some(PlayerCommand::Volume { level, muted: false, .. }) if *level == 0.25
+    ));
 }

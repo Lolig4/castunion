@@ -309,8 +309,9 @@ pub struct DeviceHub {
     capabilities: PlayerCapabilities,
     player_settings: PlayerSettings,
     connections: HashMap<u64, ConnectionHandle>,
-    /// `(connection, sender)` -> transport id.
-    subscriptions: HashMap<(u64, String), String>,
+    /// Open virtual connections as `(connection, sender, transport id)`. One
+    /// sender id may hold several, e.g. to `receiver-0` and the running app.
+    subscriptions: HashSet<(u64, String, String)>,
     /// session id (== transport id) -> session.
     sessions: HashMap<String, Session>,
     self_tx: mpsc::Sender<HubEvent>,
@@ -336,7 +337,7 @@ impl DeviceHub {
             capabilities: config.capabilities,
             player_settings: config.player_settings,
             connections: HashMap::new(),
-            subscriptions: HashMap::new(),
+            subscriptions: HashSet::new(),
             sessions: HashMap::new(),
             self_tx: tx,
             events: Some(rx),
@@ -372,7 +373,7 @@ impl DeviceHub {
                 self.connections.insert(handle.id(), handle);
             }
             HubEvent::Server(ServerEvent::Disconnected { id, .. }) => {
-                self.subscriptions.retain(|(conn, _), _| *conn != id);
+                self.subscriptions.retain(|(conn, _, _)| *conn != id);
                 self.connections.remove(&id);
             }
             HubEvent::Server(ServerEvent::Message { handle, message }) => {
@@ -413,10 +414,11 @@ impl DeviceHub {
             ns::CONNECTION => match serde_json::from_value::<ConnectionMessage>(payload) {
                 Ok(ConnectionMessage::Connect(_)) => {
                     self.subscriptions
-                        .insert((conn_id, source), RECEIVER_0.to_string());
+                        .insert((conn_id, source, RECEIVER_0.to_string()));
                 }
                 _ => {
-                    self.subscriptions.remove(&(conn_id, source));
+                    self.subscriptions
+                        .remove(&(conn_id, source, RECEIVER_0.to_string()));
                 }
             },
             ns::RECEIVER => self.handle_receiver(conn_id, &source, payload).await,
@@ -490,6 +492,9 @@ impl DeviceHub {
                 self.volume.apply_update(&r.volume);
                 let response = self.receiver_status(r.request_id);
                 self.broadcast(RECEIVER_0, ns::RECEIVER, &response).await;
+                for session_id in self.sessions.keys() {
+                    self.send_player_volume(session_id).await;
+                }
             }
         }
     }
@@ -627,7 +632,12 @@ impl DeviceHub {
             namespaces,
             app,
             ctx,
-            coordinator: Coordinator::new(self.volume.clone()),
+            // Stream volume is relative to the device volume, so it starts at full.
+            coordinator: Coordinator::new(Volume {
+                level: 1.0,
+                muted: false,
+                ..self.volume.clone()
+            }),
             jobs: jobs_tx,
         };
         self.sessions.insert(session_id, session);
@@ -656,7 +666,7 @@ impl DeviceHub {
         let ctx = self.callback_context(&session, None);
         let _ = session.jobs.send(AppJob::Stop { ctx }).await;
         self.subscriptions
-            .retain(|_, transport| transport != session_id);
+            .retain(|(_, _, transport)| transport != session_id);
     }
 
     fn receiver_status(&self, request_id: i64) -> ReceiverStatusResponse {
@@ -666,8 +676,8 @@ impl DeviceHub {
             .map(|(session_id, session)| {
                 let sender_connected = self
                     .subscriptions
-                    .values()
-                    .any(|transport| transport == session_id);
+                    .iter()
+                    .any(|(_, _, transport)| transport == session_id);
                 ApplicationStatus {
                     app_id: session.app_id.clone(),
                     display_name: session.display_name.clone(),
@@ -713,7 +723,7 @@ impl DeviceHub {
             ns::CONNECTION => match serde_json::from_value::<ConnectionMessage>(payload) {
                 Ok(ConnectionMessage::Connect(_)) => {
                     self.subscriptions
-                        .insert((conn_id, source.clone()), transport.clone());
+                        .insert((conn_id, source.clone(), transport.clone()));
                     let (ctx, response, jobs) = match self.sessions.get(&transport) {
                         Some(session) => (
                             self.callback_context(session, Some((conn_id, source.clone()))),
@@ -732,7 +742,7 @@ impl DeviceHub {
                         .await;
                 }
                 _ => {
-                    self.subscriptions.remove(&(conn_id, source));
+                    self.subscriptions.remove(&(conn_id, source, transport));
                 }
             },
             ns::MEDIA => {
@@ -798,28 +808,11 @@ impl DeviceHub {
                 self.stop_playback(transport, r.request_id).await;
             }
             MediaRequest::SetVolume(r) => {
-                let (level, muted) = match self.sessions.get_mut(transport) {
-                    Some(session) => {
-                        session.coordinator.volume.apply_update(&r.volume);
-                        (
-                            session.coordinator.volume.level,
-                            session.coordinator.volume.muted,
-                        )
-                    }
-                    None => return,
-                };
-                let response = match self.sessions.get(transport) {
-                    Some(session) => session.coordinator.status_response(r.request_id),
-                    None => return,
-                };
-                self.broadcast(transport, ns::MEDIA, &response).await;
-                self.player
-                    .send(PlayerCommand::Volume {
-                        session_id: transport.to_string(),
-                        level,
-                        muted,
-                    })
-                    .await;
+                self.transition(transport, r.request_id, |coordinator| {
+                    coordinator.volume.apply_update(&r.volume);
+                })
+                .await;
+                self.send_player_volume(transport).await;
                 self.notify_app(transport).await;
             }
             MediaRequest::GetStatus(r) => {
@@ -850,6 +843,21 @@ impl DeviceHub {
                     .await;
             }
         }
+    }
+
+    /// Send the player its effective volume: device volume times stream volume.
+    async fn send_player_volume(&self, session_id: &str) {
+        let Some(session) = self.sessions.get(session_id) else {
+            return;
+        };
+        let stream = &session.coordinator.volume;
+        self.player
+            .send(PlayerCommand::Volume {
+                session_id: session_id.to_string(),
+                level: self.volume.level * stream.level,
+                muted: self.volume.muted || stream.muted,
+            })
+            .await;
     }
 
     /// Apply a coordinator mutation and broadcast the resulting status. The
@@ -1091,6 +1099,7 @@ impl DeviceHub {
                 media: to_payload(&media),
             })
             .await;
+        self.send_player_volume(session_id).await;
         self.notify_app(session_id).await;
     }
 
@@ -1143,18 +1152,28 @@ impl DeviceHub {
             retryable = failure.retryable,
             "load failed"
         );
-        let (failed, status) = match self.sessions.get_mut(session_id) {
+        let (was_playing, failed, status) = match self.sessions.get_mut(session_id) {
             Some(session) => {
                 let coordinator = &mut session.coordinator;
+                let was_playing = coordinator.playback_media.is_some();
                 coordinator.set_idle(Some(IdleReason::Error));
                 coordinator.clear_media();
                 (
+                    was_playing,
                     LoadFailedResponse::new(request_id, failure.reason()),
                     coordinator.status_response(request_id),
                 )
             }
             None => return,
         };
+        // The LOAD replaced whatever was playing, even though it failed.
+        if was_playing {
+            self.player
+                .send(PlayerCommand::Stop {
+                    session_id: session_id.to_string(),
+                })
+                .await;
+        }
         self.unregister_proxies(session_id);
         self.send_to(conn_id, session_id, sender_id, ns::MEDIA, &failed)
             .await;
@@ -1230,6 +1249,9 @@ impl DeviceHub {
         let response = match self.sessions.get_mut(session_id) {
             Some(session) => {
                 let coordinator = &mut session.coordinator;
+                if coordinator.current_media.is_none() {
+                    return; // late report for media that was already torn down
+                }
                 coordinator.player_state = player_state;
                 coordinator.current_time = current_time;
                 coordinator.idle_reason = idle_reason;
@@ -1259,8 +1281,8 @@ impl DeviceHub {
         let connection_ids: HashSet<u64> = self
             .subscriptions
             .iter()
-            .filter(|(_, target)| target.as_str() == transport)
-            .map(|((conn, _), _)| *conn)
+            .filter(|(_, _, target)| target == transport)
+            .map(|(conn, _, _)| *conn)
             .collect();
         connection_ids
             .iter()
@@ -1345,8 +1367,8 @@ impl DeviceHub {
         let connection_ids: HashSet<u64> = self
             .subscriptions
             .iter()
-            .filter(|(_, target)| target.as_str() == transport)
-            .map(|((conn, _), _)| *conn)
+            .filter(|(_, _, target)| target == transport)
+            .map(|(conn, _, _)| *conn)
             .collect();
         for conn_id in connection_ids {
             if let Some(handle) = self.connections.get(&conn_id) {
