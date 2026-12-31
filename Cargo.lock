@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "cast-registry"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "castaway-paths",
  "serde",
@@ -564,7 +564,7 @@ dependencies = [
 
 [[package]]
 name = "cast-replay"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aes",
  "base64 0.23.1",
@@ -594,7 +594,7 @@ dependencies = [
 
 [[package]]
 name = "castaway-paths"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "tempfile",
  "thiserror",
@@ -602,7 +602,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-airplay"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aes",
  "alac",
@@ -630,7 +630,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-apps-dazn"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -647,7 +647,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-apps-default"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "castunion-sdk",
@@ -659,7 +659,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-apps-mirroring"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aes",
  "async-trait",
@@ -676,7 +676,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-apps-primevideo"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -693,7 +693,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-apps-svtplay"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "castunion-sdk",
@@ -709,7 +709,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-apps-tv4play"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "castunion-sdk",
@@ -725,7 +725,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-apps-viaplay"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "castunion-sdk",
@@ -741,7 +741,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-apps-youtube"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -761,7 +761,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-bridge"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -779,7 +779,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-cast"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arc-swap",
  "castunion-proto",
@@ -799,7 +799,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "castunion-platform",
@@ -811,7 +811,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "castunion-cast",
@@ -836,7 +836,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-discovery"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "axum",
  "axum-server",
@@ -858,7 +858,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-ffi"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "castunion-platform",
  "serde_json",
@@ -872,7 +872,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-live"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "serde_json",
@@ -883,7 +883,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-messages"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -891,7 +891,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-platform"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "castunion-apps-dazn",
@@ -926,7 +926,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-player-api"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "castunion-messages",
@@ -941,14 +941,14 @@ dependencies = [
 
 [[package]]
 name = "castunion-playfair"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "castunion-primitives-ffi"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "castunion-discovery",
  "castunion-proto",
@@ -961,7 +961,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-proto"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "proptest",
@@ -974,7 +974,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-receiver"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "castunion-airplay",
  "castunion-cast",
@@ -994,7 +994,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-sdk"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "castunion-messages",
@@ -1010,7 +1010,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-security"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arc-swap",
  "base64 0.23.1",
@@ -1029,7 +1029,7 @@ dependencies = [
 
 [[package]]
 name = "castunion-settings"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "serde",
@@ -1247,7 +1247,7 @@ dependencies = [
 
 [[package]]
 name = "crypto-cast-auth"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rcgen",
  "rsa",
@@ -4062,7 +4062,7 @@ dependencies = [
 
 [[package]]
 name = "uniffi-bindgen"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "uniffi",
 ]
