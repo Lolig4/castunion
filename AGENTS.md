@@ -170,6 +170,12 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo deny check                                  # advisories + licenses + bans
 cargo doc --no-deps --all-features                # rustdoc build (must be warning-free)
 actionlint .github/workflows/*.yml                # lint GitHub Actions (brew install actionlint)
+
+# Install / package (same code CI runs — see docs/ci-cd.md)
+cargo xtask install                               # build castunion into ~/.local/bin
+cargo xtask package --local                       # this system's own .deb/.rpm/.pkg.tar.zst
+cargo xtask package                               # all: distro containers + windows + android
+cargo xtask package fedora                        # one kind (arch|debian|fedora|windows|macos|android)
 ```
 
 CLI flags (override `config.toml`): `--certs`, `--data-dir`, `--model`,
@@ -190,23 +196,26 @@ See `android/README.md` for cert provisioning and on-device validation over adb.
 
 ## CI/CD
 
-Two workflows (details in `docs/ci-cd.md`):
+One workflow, **`.github/workflows/packages.yml`** (details in `docs/ci-cd.md`),
+modelled on the nominal build pipeline and driven entirely by
+`cargo xtask package` — the same code a developer runs locally:
 
-- **`ci.yml`** — PR + push-to-main. Path-filtered (`rust`/`android`/`docker`) so
-  unrelated changes skip; a single always-run `ci-success` job is the required
-  status check.
-- **`release.yml`** — release-please cuts a **draft** release on merge of its
-  release PR, then builds Linux (x86_64/aarch64) + macOS (arm64) binaries, a
-  signed APK, and a multi-arch GHCR image (assembled from the prebuilt binaries),
-  and only promotes (`:latest`, undraft, Homebrew tap) once every artifact
-  succeeds — atomic, no partial releases.
+- On a **pull request** it runs `check` (fmt, clippy, test, `cargo deny`) and
+  builds a debug-signed APK.
+- On **`workflow_dispatch`** it builds every package and leaves them as
+  artifacts.
+- On a **tag `vX.Y.Z`** it builds the `.deb`/`.rpm`/Arch packages (in distro
+  containers), the Windows installer, the macOS `.pkg`, and the release-signed
+  APK, then publishes a GitHub release: Linux goes up first; Windows, macOS and
+  the APK are added to the same release as each finishes.
 
-Releasing is automatic: land Conventional Commits (`fix`→patch, `feat`→minor,
-`!`→major; on `0.x`, `feat`→patch and `!`→minor), then merge the release PR
-release-please opens. One version drives `[workspace.package].version` (toml
-updater), `Cargo.lock` (`cargo update --workspace`), and Android `versionName`.
-Third-party actions are SHA-pinned; don't unpin. Linux binaries need glibc ≥
-2.38 (aws-lc-rs), hence the distroless-debian13 runtime.
+Releasing is manual and tag-driven (no release-please, no container image, no
+Homebrew tap): bump `[workspace.package].version` in `Cargo.toml` and
+`appVersionName` in `android/app/build.gradle.kts`, add a `## X.Y.Z` section to
+`CHANGELOG.md` (its body becomes the release notes), commit, then push the tag
+`vX.Y.Z`. `cargo xtask check-version vX.Y.Z` enforces that the tag, `Cargo.toml`
+and `CHANGELOG.md` agree. Third-party actions are SHA-pinned; don't unpin.
+Dependency auto-updates (Dependabot) are **off** for now.
 
 ## Invariants
 
@@ -231,15 +240,19 @@ Third-party actions are SHA-pinned; don't unpin. Linux binaries need glibc ≥
 
 ## Conventions
 
-- Edition 2021, `rust-version = "1.87"` (UniFFI 0.32 floor), `max_width = 100` (rustfmt).
+- Edition 2021, `rust-version = "1.91"` (`cargo-platform`/uniffi-bindgen floor), `max_width = 100` (rustfmt).
 - Workspace deps declared once in the root `[workspace.dependencies]`; crates
   inherit via `xxx.workspace = true`. Add new deps there, not per-crate.
 - `publish = false` workspace-wide (unpublished internal crates).
-- Deny `rsa` crate (`deny.toml`) — device auth uses pre-harvested static signatures,
-  not runtime RSA signing (avoids RUSTSEC-2023-0071 Marvin attack).
-- `RUSTSEC-2024-0370` (proc-macro-error) is ignored in `deny.toml` — it's a
-  build-time-only transitive dep of `xot` (manifest normalization), never linked
-  into the shipped binary.
+- `rsa` 0.10 (`deny.toml`) is used only by the vendored cast-auth replay crates
+  for offline, one-shot peer-cert re-issue — never runtime signing over
+  attacker-chosen input. 0.10 carries the RUSTSEC-2023-0071 (Marvin) fix, so that
+  advisory is no longer ignored.
+- `deny.toml` ignores three build-time-only / dev-tool-only advisories, each with
+  a comment: `RUSTSEC-2024-0370` (proc-macro-error, via `xot`), `RUSTSEC-2026-0374`
+  (basic-toml, via uniffi-bindgen's askama), and `RUSTSEC-2023-0037`
+  (xsalsa20poly1305, only reachable through the `cast-certs-from-carve` dev tool).
+  None is linked into the shipped receiver.
 - Commit messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
   `<type>(<scope>): <description>` (e.g. `feat(svtplay): add app provider`,
   `fix(viaplay): slow LOAD`, `refactor(bridge)!: split routing` = breaking).

@@ -1,0 +1,17 @@
+#!/usr/bin/make -f
+# Needs a newer Rust than Debian 13 has: sudo apt install rustup && rustup default stable
+
+%:
+	dh $@ --buildsystem=none
+
+override_dh_auto_install:
+	cargo xtask install --destdir debian/castunion
+
+override_dh_auto_test:
+
+# the program is stripped by cargo already, there is nothing for these to do
+override_dh_dwz:
+override_dh_strip:
+
+override_dh_builddeb:
+	dh_builddeb -- -Zzstd -z9

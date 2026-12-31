@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: castunion
+Source: https://github.com/Lolig4/castunion
+
+Files: *
+Copyright: 2026 Lolig4
+License: MIT and GPL-3.0-only
+ CastUnion is MIT-licensed; the AirPlay FairPlay component (castunion-playfair),
+ built in by default, is GPL-3.0, so the combined default build is GPL-3.0.
+ See /usr/share/doc/castunion/LICENSE, LICENSE.GPL-3.0 and NOTICE.

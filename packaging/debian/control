@@ -1,0 +1,21 @@
+Source: castunion
+Section: net
+Priority: optional
+Maintainer: Lolig4 <Urias.Uhle@web.de>
+Build-Depends: debhelper-compat (= 13),
+               cmake,
+               clang,
+               g++,
+               git
+Standards-Version: 4.7.0
+Homepage: https://github.com/Lolig4/castunion
+Rules-Requires-Root: no
+
+Package: castunion
+Architecture: amd64 arm64
+Depends: ${misc:Depends},
+         ${shlibs:Depends}
+Description: Native universal Cast/AirPlay receiver
+ castunion impersonates a Chromecast (CastV2 device-auth, mDNS, the eureka
+ endpoint), serves an embedded player bridge, and spins up a dedicated receiver
+ per connected player.

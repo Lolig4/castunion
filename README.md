@@ -43,8 +43,34 @@ the Kodi add-on come along with the vibecast backbone.
 |---|---|
 | **Android** (phone, tablet, TV, Fire TV) | APK; receiver runs as a foreground service, UI via the UniFFI facade |
 | **Linux** (x86_64, aarch64) | `castunion` desktop binary (release tarballs) |
-| **Windows** | desktop build from source; not yet in CI/release artifacts |
-| **macOS** (Apple Silicon) | inherited from the base project; secondary target |
+| **Windows** | installer (`castunion-install-windows-x86_64.exe`) + zip |
+| **macOS** (Apple Silicon) | `.pkg` + tarball |
+
+## Install
+
+Take a package from the **[newest release](https://github.com/Lolig4/castunion/releases/latest)**,
+or install for your user without root/admin:
+
+```bash
+# Linux (x86_64/aarch64) and macOS (Apple Silicon) — into ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/Lolig4/castunion/main/install.sh | sh
+```
+
+```powershell
+# Windows 10/11 — into %LOCALAPPDATA%\castunion
+irm https://raw.githubusercontent.com/Lolig4/castunion/main/install.ps1 | iex
+```
+
+| | Install | Remove |
+|---|---|---|
+| **Fedora** | `sudo dnf install https://github.com/Lolig4/castunion/releases/latest/download/castunion-linux-x86_64.rpm` | `sudo dnf remove castunion` |
+| **Debian, Ubuntu** | `curl -LO https://github.com/Lolig4/castunion/releases/latest/download/castunion-linux-x86_64.deb && sudo apt install ./castunion-linux-x86_64.deb` | `sudo apt remove castunion` |
+| **Arch, CachyOS** | `curl -LO https://github.com/Lolig4/castunion/releases/latest/download/castunion-linux-x86_64.pkg.tar.zst && sudo pacman -U castunion-linux-x86_64.pkg.tar.zst` | `sudo pacman -R castunion` |
+| **Windows** | the installer `.exe` above (double-click), or the PowerShell line | Installed apps, or `castunion-uninstall` |
+| **macOS** | `castunion-macos-aarch64.pkg` (double-click) | delete `/usr/local/bin/castunion` |
+| **Android** | `castunion-android.apk` (sideload) | uninstall the app |
+
+The default build includes AirPlay (GPL-3.0); see the License section.
 
 ## The Google Cast authentication reality
 

@@ -1,0 +1,21 @@
+# Maintainer: Lolig4 <Urias.Uhle@web.de>
+pkgname=castunion
+# set by cargo xtask package from Cargo.toml
+pkgver=0
+pkgrel=1
+pkgdesc="Native universal Cast/AirPlay receiver"
+arch=('x86_64' 'aarch64')
+url="https://github.com/Lolig4/castunion"
+license=('MIT' 'GPL-3.0-only')
+depends=('gcc-libs')
+makedepends=('rust' 'cmake' 'clang' 'git')
+# cargo brings its own flags
+options=('!lto' '!debug')
+source=("${url}/releases/download/v${pkgver}/castunion-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "$pkgname-$pkgver"
+  cargo xtask install --destdir "$pkgdir"
+  "$pkgdir/usr/bin/castunion" --version
+}

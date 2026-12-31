@@ -1,0 +1,20 @@
+[package]
+name = "castunion-installer"
+description = "castunion-install.exe and castunion-uninstall.exe for Windows (cargo xtask package windows)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "castunion-install"
+path = "src/bin/install.rs"
+
+[[bin]]
+name = "castunion-uninstall"
+path = "src/bin/uninstall.rs"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
