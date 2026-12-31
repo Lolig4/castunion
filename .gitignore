@@ -37,3 +37,6 @@ __pycache__/
 
 # Public Cast trust roots/CRL used by cast-replay (NOT credentials — see docs/CAST-AUTH.md)
 !crates/cast-replay/fixtures/pinned_roots.pem
+
+# Local Claude Code settings
+.claude/
