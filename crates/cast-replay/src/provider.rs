@@ -1094,6 +1094,7 @@ fn fetch_blocking(ts: i64, timeout: Duration) -> Result<Vec<u8>, ReplayError> {
 /// otherwise surface as a handshake failure against the live endpoint, not as an error
 /// naming the pin. The provider is named for the reason the workspace manifest gives:
 /// ureq would otherwise take the process default or aws-lc-rs, and this tree is `ring`.
+#[allow(deprecated)] // `ring` is this tree's pinned provider on purpose; see above.
 fn pinned_tls_config() -> Result<ureq::tls::TlsConfig, ReplayError> {
     let ders = crate::pem::decode_all(PINNED_ROOTS_PEM, "CERTIFICATE")?;
     let mut roots = rustls::RootCertStore::empty();

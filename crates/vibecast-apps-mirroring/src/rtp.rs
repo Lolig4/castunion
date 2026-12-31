@@ -565,13 +565,6 @@ impl FrameCollector {
         }
     }
 
-    /// The frame being collected.
-    #[must_use]
-    #[cfg(test)]
-    pub const fn frame_id(&self) -> FrameId {
-        self.frame_id
-    }
-
     /// Whether every packet has arrived.
     #[must_use]
     pub fn is_complete(&self) -> bool {
