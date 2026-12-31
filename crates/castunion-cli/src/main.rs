@@ -17,7 +17,7 @@ use castunion_platform::{Config, PlatformInputs};
 
 /// Command-line arguments. Flags override matching `config.toml` values.
 #[derive(Debug, Parser)]
-#[command(name = "castunion", about = "A native Google Cast receiver")]
+#[command(name = "castunion", version, about = "A native Google Cast receiver")]
 struct Args {
     /// Certificate manifest path (overrides `[device].certs`; relative paths
     /// resolve from the data dir).
