@@ -11,10 +11,8 @@ description = "Cast device-auth signer: signs the CASTv2 AuthChallenge with a de
 [dependencies]
 thiserror.workspace = true
 rsa.workspace = true
-# Not workspace: see the matching comment in cast-replay/Cargo.toml — rsa's
-# `sha2` feature needs the 0.10 digest generation, coexisting with the
-# workspace's own 0.11 pin for unrelated code.
-sha2 = "0.10"
+rand.workspace = true
+sha2.workspace = true
 sha1.workspace = true
 rcgen.workspace = true
 time.workspace = true

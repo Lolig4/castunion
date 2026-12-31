@@ -57,7 +57,7 @@
 
 use rsa::pkcs1::DecodeRsaPrivateKey as _;
 use rsa::pkcs8::EncodePrivateKey as _;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 
 use crate::provider::Identity;
 use crate::window::Window;
@@ -160,7 +160,7 @@ impl AirServerTable {
             )));
         }
 
-        let peer_key = RsaPrivateKey::from_pkcs1_der(identity.peer_key_der)
+        let peer_key = PrivateKey::from_pkcs1_der(identity.peer_key_der)
             .map_err(|e| ReplayError::InvalidKey(format!("embedded AirServer peer key: {e}")))?;
         let peer_key_pkcs8_der = peer_key
             .to_pkcs8_der()
@@ -265,7 +265,7 @@ mod tests {
     use super::*;
     use rsa::pkcs1v15::{Signature, VerifyingKey};
     use rsa::signature::Verifier;
-    use rsa::RsaPublicKey;
+    use rsa::PublicKey;
     use sha1::Sha1;
     use sha2::Sha256;
 
@@ -274,11 +274,11 @@ mod tests {
         T.get_or_init(|| AirServerTable::load().unwrap())
     }
 
-    fn device_key() -> RsaPublicKey {
+    fn device_key() -> PublicKey {
         use rsa::pkcs8::DecodePublicKey as _;
         let (_, cert) =
             x509_parser::parse_x509_certificate(BUNDLED.unwrap().device_cert_der).unwrap();
-        RsaPublicKey::from_public_key_der(cert.public_key().raw).unwrap()
+        PublicKey::from_public_key_der(cert.public_key().raw).unwrap()
     }
 
     #[test]

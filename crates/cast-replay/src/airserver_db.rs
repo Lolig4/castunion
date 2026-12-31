@@ -41,7 +41,7 @@ use std::path::Path;
 use blake2b_simd::Params as Blake2bParams;
 use rsa::pkcs1::DecodeRsaPrivateKey as _;
 use rsa::pkcs8::EncodePrivateKey as _;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use xsalsa20poly1305::aead::Aead as _;
 use xsalsa20poly1305::{KeyInit as _, XSalsa20Poly1305};
 
@@ -189,7 +189,7 @@ impl AirServerDb {
             .map_err(|e| ReplayError::Database(format!("peer key: {e}")))?;
         // Stored PKCS#1, needed as PKCS#8 by rustls — the same conversion the bundled
         // table does.
-        let peer_key = RsaPrivateKey::from_pkcs1_der(&peer_key_pkcs1)
+        let peer_key = PrivateKey::from_pkcs1_der(&peer_key_pkcs1)
             .map_err(|e| ReplayError::InvalidKey(format!("AirServer peer key: {e}")))?;
         let peer_key_pkcs8_der = peer_key
             .to_pkcs8_der()

@@ -13,7 +13,7 @@
 
 use rsa::pkcs1v15::SigningKey;
 use rsa::signature::{SignatureEncoding, Signer};
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use sha2::Sha256;
 
 use crate::window::{UtcTime, Window};
@@ -122,11 +122,7 @@ impl PeerTemplate {
     /// # Errors
     /// [`ReplayError::Window`] if the window cannot be rendered as `UTCTime`,
     /// [`ReplayError::Sign`] if signing fails.
-    pub fn reissue(
-        &self,
-        window: Window,
-        peer_key: &RsaPrivateKey,
-    ) -> Result<Vec<u8>, ReplayError> {
+    pub fn reissue(&self, window: Window, peer_key: &PrivateKey) -> Result<Vec<u8>, ReplayError> {
         let (nb, na) = window.utc_times()?;
         let mut der = self.der.clone();
         der[self.not_before..self.not_before + UtcTime::LEN].copy_from_slice(nb.as_bytes());

@@ -279,7 +279,9 @@ impl AudioStream {
         match (&self.config.codec, &mut self.alac) {
             (Codec::Pcm, _) => Some(
                 payload
-                    .chunks_exact(2)
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
                     .flat_map(|sample| [sample[1], sample[0]])
                     .collect(),
             ),
@@ -493,7 +495,9 @@ mod tests {
                 samples.extend(
                     packet
                         .payload
-                        .chunks_exact(4)
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
                         .map(|frame| i16::from_le_bytes([frame[0], frame[1]])),
                 );
             }

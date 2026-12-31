@@ -279,7 +279,7 @@ fn verify(device_cert_der: &[u8], message: &[u8], signature: &[u8]) {
 
     let (_, cert) =
         x509_parser::parse_x509_certificate(device_cert_der).expect("device certificate parses");
-    let key = rsa::RsaPublicKey::from_public_key_der(cert.public_key().raw)
+    let key = rsa::PublicKey::from_public_key_der(cert.public_key().raw)
         .expect("device certificate carries an RSA key");
     let signature = Signature::try_from(signature).expect("signature is well formed");
     VerifyingKey::<sha2::Sha256>::new(key)

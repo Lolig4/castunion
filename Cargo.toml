@@ -39,13 +39,15 @@ members = [
     "crates/cast-replay",
     "crates/cast-registry",
     "crates/cast-certs-from-carve",
+    "crates/castunion-installer",
+    "xtask",
 ]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-# UniFFI 0.32 (castunion-ffi) sets the workspace floor at 1.87.
-rust-version = "1.87"
+# cargo-platform (uniffi-bindgen) sets the workspace floor at 1.91.
+rust-version = "1.91"
 publish = false
 license = "MIT"
 repository = "https://github.com/Lolig4/castunion"
@@ -135,16 +137,16 @@ hex-literal = "1.1"
 # cast-replay / crypto-cast-auth (vendored from castaway, see docs/CAST-AUTH.md):
 # re-issuing the peer certificate per window (PKCS#1 v1.5 over SHA-256/SHA-1) using
 # a pre-harvested RSA peer key and a precomputed signature — offline, one-shot
-# cert re-issue, never attacker-chosen online signing. See deny.toml for why `rsa`
-# is allowed again for this path.
-rsa = { version = "0.9", features = ["sha2", "sha1"] }
+# cert re-issue, never attacker-chosen online signing.
+rsa = { version = "0.10", features = ["pkcs1v15", "sha1"] }
 sha1 = "0.11"
+rand = "0.10"
 # The CKS response field cipher (AES-128-CTR under one fixed key/IV) and the
 # AirServer `sig` query parameter (MD5), neither security-bearing.
 aes = "0.8"
 ctr = "0.9"
 # AirServer's live credential endpoint answers with a whole SQLite database.
-rusqlite = { version = "0.40", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
 # AirServer's credential database BLOBs are libsodium secretboxes under a
 # BLAKE2b-derived key; `blake2b_simd` exposes the salt/personal parameters
 # RustCrypto's `blake2` does not.

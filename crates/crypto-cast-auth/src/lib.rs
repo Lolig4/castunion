@@ -15,7 +15,7 @@
 use rsa::pkcs1v15::SigningKey;
 use rsa::pkcs8::{DecodePrivateKey, EncodePrivateKey};
 use rsa::signature::{SignatureEncoding, Signer};
-use rsa::{RsaPrivateKey, RsaPublicKey};
+use rsa::{PrivateKey, PublicKey};
 use sha1::Sha1;
 use sha2::Sha256;
 use thiserror::Error;
@@ -119,7 +119,7 @@ pub struct SignedAuth {
 /// Signs Cast device-auth challenges with a fixed device key + certificate chain.
 #[derive(Clone)]
 pub struct CastDeviceSigner {
-    key: RsaPrivateKey,
+    key: PrivateKey,
     client_cert_der: Vec<u8>,
     intermediates_der: Vec<Vec<u8>>,
 }
@@ -127,11 +127,7 @@ pub struct CastDeviceSigner {
 impl CastDeviceSigner {
     /// Build from an in-memory key and certificate chain (DER).
     #[must_use]
-    pub fn new(
-        key: RsaPrivateKey,
-        client_cert_der: Vec<u8>,
-        intermediates_der: Vec<Vec<u8>>,
-    ) -> Self {
+    pub fn new(key: PrivateKey, client_cert_der: Vec<u8>, intermediates_der: Vec<Vec<u8>>) -> Self {
         Self {
             key,
             client_cert_der,
@@ -148,7 +144,7 @@ impl CastDeviceSigner {
         client_cert_der: Vec<u8>,
         intermediates_der: Vec<Vec<u8>>,
     ) -> Result<Self, CastAuthError> {
-        let key = RsaPrivateKey::from_pkcs8_pem(key_pem)
+        let key = PrivateKey::from_pkcs8_pem(key_pem)
             .map_err(|e| CastAuthError::InvalidKey(e.to_string()))?;
         Ok(Self::new(key, client_cert_der, intermediates_der))
     }
@@ -182,14 +178,11 @@ impl CastDeviceSigner {
     /// # Errors
     /// As [`CastDeviceSigner::generate_dev`].
     pub fn generate_dev_at(now_unix: i64) -> Result<DevCredential, CastAuthError> {
-        // `rsa`'s own re-export, not the workspace `rand`: `RsaPrivateKey::new` takes a
-        // rand_core 0.6 `CryptoRngCore`, and the workspace is on rand 0.10 / rand_core
-        // 0.10. Reaching through the crate we are calling is what keeps the two apart.
-        let mut rng = rsa::rand_core::OsRng;
+        let mut rng = rand::rng();
         let root_key =
-            RsaPrivateKey::new(&mut rng, 2048).map_err(|e| CastAuthError::KeyGen(e.to_string()))?;
+            PrivateKey::new(&mut rng, 2048).map_err(|e| CastAuthError::KeyGen(e.to_string()))?;
         let device_key =
-            RsaPrivateKey::new(&mut rng, 2048).map_err(|e| CastAuthError::KeyGen(e.to_string()))?;
+            PrivateKey::new(&mut rng, 2048).map_err(|e| CastAuthError::KeyGen(e.to_string()))?;
         dev::issue(&root_key, &device_key, now_unix)
     }
 
@@ -201,8 +194,8 @@ impl CastDeviceSigner {
     /// # Errors
     /// [`CastAuthError::DevCert`] if certificate issuance fails.
     pub fn dev_from_keys(
-        root_key: &RsaPrivateKey,
-        device_key: &RsaPrivateKey,
+        root_key: &PrivateKey,
+        device_key: &PrivateKey,
         now_unix: i64,
     ) -> Result<DevCredential, CastAuthError> {
         dev::issue(root_key, device_key, now_unix)
@@ -210,7 +203,7 @@ impl CastDeviceSigner {
 
     /// PKCS#8 DER for the device key, so a caller that has to hand the key to another
     /// library (rcgen, in the dev-credential path) does not need the key type.
-    fn pkcs8_der(key: &RsaPrivateKey) -> Result<Vec<u8>, CastAuthError> {
+    fn pkcs8_der(key: &PrivateKey) -> Result<Vec<u8>, CastAuthError> {
         key.to_pkcs8_der()
             .map(|d| d.as_bytes().to_vec())
             .map_err(|e| CastAuthError::DevCert(e.to_string()))
@@ -218,8 +211,8 @@ impl CastDeviceSigner {
 
     /// The device public key (for verifying our own signatures in tests).
     #[must_use]
-    pub fn public_key(&self) -> RsaPublicKey {
-        RsaPublicKey::from(&self.key)
+    pub fn public_key(&self) -> PublicKey {
+        PublicKey::from(&self.key)
     }
 
     /// Sign a challenge. `tls_cert_der` is the receiver's TLS server certificate for
@@ -395,8 +388,8 @@ mod tests {
     /// vectors could not be compared against a fresh run.
     #[test]
     fn dev_credential_is_deterministic() {
-        let root = RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 2048).unwrap();
-        let device = RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 2048).unwrap();
+        let root = PrivateKey::new(&mut rand::rng(), 2048).unwrap();
+        let device = PrivateKey::new(&mut rand::rng(), 2048).unwrap();
         let a = CastDeviceSigner::dev_from_keys(&root, &device, 1_800_000_000).unwrap();
         let b = CastDeviceSigner::dev_from_keys(&root, &device, 1_800_000_000).unwrap();
         assert_eq!(a.root_ca_der, b.root_ca_der);

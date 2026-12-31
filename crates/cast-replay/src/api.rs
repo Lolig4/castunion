@@ -40,7 +40,7 @@ use base64::Engine as _;
 use md5::{Digest as _, Md5};
 use rsa::pkcs1::DecodeRsaPrivateKey as _;
 use rsa::pkcs8::{DecodePrivateKey as _, EncodePrivateKey as _};
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use serde::Deserialize;
 
 use crate::window::Window;
@@ -235,8 +235,8 @@ impl CksResponse {
     pub fn into_credential(self) -> Result<crate::CastCredential, ReplayError> {
         // The backend sends PKCS#8 in practice; the reference client feeds `pri`
         // to `PEM_read_bio_RSAPrivateKey`, which takes either, so accept both.
-        let key = RsaPrivateKey::from_pkcs8_pem(&self.peer_key_pem)
-            .or_else(|_| RsaPrivateKey::from_pkcs1_pem(&self.peer_key_pem))
+        let key = PrivateKey::from_pkcs8_pem(&self.peer_key_pem)
+            .or_else(|_| PrivateKey::from_pkcs1_pem(&self.peer_key_pem))
             .map_err(|e| ReplayError::InvalidKey(format!("CKS peer key: {e}")))?;
         let key_pkcs8 = key
             .to_pkcs8_der()

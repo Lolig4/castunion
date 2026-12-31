@@ -18,7 +18,7 @@ use rcgen::{
     BasicConstraints, CertificateParams, DnType, IsCa, Issuer, KeyPair, KeyUsagePurpose,
     SerialNumber, PKCS_RSA_SHA256,
 };
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use time::{Duration, OffsetDateTime};
 
 use crate::{CastAuthError, CastDeviceSigner};
@@ -50,8 +50,8 @@ pub struct DevCredential {
 /// and a fixed `now_unix`, the DER is byte-identical every run, which is what lets the
 /// device-auth vectors be checked in and compared.
 pub(crate) fn issue(
-    root_key: &RsaPrivateKey,
-    device_key: &RsaPrivateKey,
+    root_key: &PrivateKey,
+    device_key: &PrivateKey,
     now_unix: i64,
 ) -> Result<DevCredential, CastAuthError> {
     let now = OffsetDateTime::from_unix_timestamp(now_unix)
@@ -118,7 +118,7 @@ pub(crate) fn issue(
 /// Hand an RSA key to rcgen. `PKCS_RSA_SHA256` is not a preference: the path builder
 /// accepts `sha1WithRSAEncryption` and `sha256WithRSAEncryption` and nothing else, so an
 /// ECDSA certificate — rcgen's default — would be rejected for its signature algorithm.
-fn key_pair(key: &RsaPrivateKey) -> Result<KeyPair, CastAuthError> {
+fn key_pair(key: &PrivateKey) -> Result<KeyPair, CastAuthError> {
     let der = CastDeviceSigner::pkcs8_der(key)?;
     KeyPair::from_pkcs8_der_and_sign_algo(&der.into(), &PKCS_RSA_SHA256)
         .map_err(|e| CastAuthError::DevCert(e.to_string()))
