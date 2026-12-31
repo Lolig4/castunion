@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+publish.workspace = true
 description = "Cast device-auth signer: signs the CASTv2 AuthChallenge with a device certificate + RSA key. Pure; no protobuf/socket dependency."
 
 [dependencies]

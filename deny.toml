@@ -29,6 +29,18 @@ ignore = [
     # alternative (`toml`) is chosen by uniffi upstream, not by us. Revisit
     # when the workspace moves to a UniFFI release that drops askama.
     "RUSTSEC-2026-0374",
+    # xsalsa20poly1305 (unmaintained; renamed to crypto_secretbox, NOT a
+    # vulnerability) and libsqlite3-sys < 0.39 (RUSTSEC-2026-0459, a bundled-
+    # SQLite CVE needing the victim to open an attacker-supplied db+-wal pair)
+    # are reachable ONLY through the `cast-certs-from-carve` dev tool
+    # (xsalsa20poly1305/rusqlite -> cast-replay -> cast-certs-from-carve). Neither
+    # is in the dependency graph of the shipped receiver (`castunion-cli` /
+    # `castunion-ffi`) — verified with `cargo tree`. The fix (rusqlite 0.41 /
+    # libsqlite3-sys 0.39) requires Rust 1.88/1.89, above the workspace's pinned
+    # 1.87 MSRV floor (UniFFI 0.32), so it cannot be adopted here. Revisit when
+    # the MSRV floor moves to 1.89.
+    "RUSTSEC-2023-0037",
+    "RUSTSEC-2026-0459",
 ]
 
 [bans]
