@@ -138,7 +138,7 @@ hex-literal = "0.4"
 # cert re-issue, never attacker-chosen online signing. See deny.toml for why `rsa`
 # is allowed again for this path.
 rsa = { version = "0.9", features = ["sha2", "sha1"] }
-sha1 = "0.10"
+sha1 = "0.11"
 # The CKS response field cipher (AES-128-CTR under one fixed key/IV) and the
 # AirServer `sig` query parameter (MD5), neither security-bearing.
 aes = "0.8"
