@@ -11,7 +11,7 @@ depends=('gcc-libs')
 makedepends=('rust' 'cmake' 'clang' 'git')
 # cargo brings its own flags
 options=('!lto' '!debug')
-source=("${url}/releases/download/v${pkgver}/castunion-${pkgver}.tar.gz")
+source=("castunion-${pkgver}.tar.gz::${url}/archive/v${pkgver}.tar.gz")
 sha256sums=('SKIP')
 
 package() {

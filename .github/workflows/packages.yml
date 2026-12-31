@@ -141,7 +141,7 @@ jobs:
           name: castunion-${{ matrix.kind }}
           path: |
             dist/${{ matrix.file }}
-            dist/*.tar.gz
+            dist/castunion-linux-*.tar.gz
           if-no-files-found: error
 
   windows:
