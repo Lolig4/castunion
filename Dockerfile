@@ -15,7 +15,7 @@ RUN apt-get update \
 WORKDIR /src
 COPY . .
 # Release profile already strips + thin-LTOs (see workspace Cargo.toml).
-RUN cargo build -p vibecast-cli --release --locked
+RUN cargo build -p castunion-cli --release --locked
 
 FROM gcr.io/distroless/cc-debian13:nonroot
 LABEL org.opencontainers.image.source="https://github.com/Lolig4/castunion"

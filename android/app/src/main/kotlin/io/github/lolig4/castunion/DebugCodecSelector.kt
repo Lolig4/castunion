@@ -10,16 +10,16 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 
 /**
  * Default decoder choice, or software video decoders first while the
- * `debug.vibecast.swdecode` system property is `1`.
+ * `debug.castunion.swdecode` system property is `1`.
  *
  * Some TV chips (Amlogic) decode into buffers only their display hardware can
  * read, so screen capture such as scrcpy shows green instead of the video.
- * Takes effect with the next video: `adb shell setprop debug.vibecast.swdecode 1`.
+ * Takes effect with the next video: `adb shell setprop debug.castunion.swdecode 1`.
  */
 @OptIn(UnstableApi::class)
 object DebugCodecSelector : MediaCodecSelector {
-    private const val TAG = "vibecast"
-    private const val PROPERTY = "debug.vibecast.swdecode"
+    private const val TAG = "castunion"
+    private const val PROPERTY = "debug.castunion.swdecode"
 
     // Media3 asks about a dozen times per video, and each read starts a process.
     private const val CACHE_MS = 3_000L

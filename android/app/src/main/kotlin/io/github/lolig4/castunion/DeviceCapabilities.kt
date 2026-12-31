@@ -16,12 +16,12 @@ import android.provider.Settings as AndroidSettings
  * Probes real on-device Android media, DRM, and display capabilities for the
  * native player's `register` frame.
  *
- * Emits the neutral lowercase capability tokens expected by `vibecast-platform`
+ * Emits the neutral lowercase capability tokens expected by `castunion-platform`
  * and bundled apps (`h264`, `hevc`, `vp9`, `av1`; `aac`, `ac3`, `eac3`, `opus`;
  * `hdr10`, `hlg`, `dolbyvision`; Widevine `L1`/`L2`/`L3`; HDCP `1.4`/`2.2`).
  */
 object DeviceCapabilities {
-    private const val TAG = "vibecast-caps"
+    private const val TAG = "castunion-caps"
     private const val DEFAULT_WIDTH = 1920
     private const val DEFAULT_HEIGHT = 1080
     private const val WIDEVINE_SYSTEM = "com.widevine.alpha"

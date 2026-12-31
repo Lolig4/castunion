@@ -1,9 +1,9 @@
-# vibecast capture (dev tool)
+# CastUnion capture (dev tool)
 
 A standalone developer tool for reverse-engineering Google Cast apps. It is
-**not** part of the vibecast binary and pulls in no Python at build time — it is
+**not** part of the castunion binary and pulls in no Python at build time — it is
 a separate [uv](https://docs.astral.sh/uv/)-managed project that consumes the
-`vibecast-primitives-ffi` Rust crate through its generated Python bindings.
+`castunion-primitives-ffi` Rust crate through its generated Python bindings.
 
 What it does, in one process:
 
@@ -46,7 +46,7 @@ On the Android device (rooted; this tool assumes a Shield reachable over adb):
 ## Usage
 
 ```sh
-uv run capture.py --certs ~/.vibecast/certs.json --upstream 192.168.2.6
+uv run capture.py --certs ~/.castunion/certs.json --upstream 192.168.2.6
 ```
 
 Then cast to the advertised device from a sender and drive the app. `Ctrl-C`
@@ -55,7 +55,7 @@ stops and writes the session to `captures/<name>/`.
 Cast-only (no HTTP capture, no WireGuard/adb):
 
 ```sh
-uv run capture.py --certs ~/.vibecast/certs.json --upstream 192.168.2.6 --no-http
+uv run capture.py --certs ~/.castunion/certs.json --upstream 192.168.2.6 --no-http
 ```
 
 Key flags: `--listen-port` (default 8009), `--upstream-port` (8009), `--out`,
@@ -75,8 +75,8 @@ and stable device id) at two layers, both driven by the same flags:
   sender reads *after* connecting.
 
 ```sh
-uv run capture.py --certs ~/.vibecast/certs.json --upstream 192.168.2.6 \
-    --model "Chromecast" --friendly-name "vibecast Living Room"
+uv run capture.py --certs ~/.castunion/certs.json --upstream 192.168.2.6 \
+    --model "Chromecast" --friendly-name "castunion Living Room"
 ```
 
 - `--model` → mDNS `md` **and** `DEVICE_INFO.deviceModel`.
@@ -97,7 +97,7 @@ app id before offering the cast, and hides the device if the receiver replies
 `APP_UNAVAILABLE`. The proxy can flip those replies to `APP_AVAILABLE`:
 
 ```sh
-uv run capture.py --certs ~/.vibecast/certs.json --upstream 192.168.2.6 \
+uv run capture.py --certs ~/.castunion/certs.json --upstream 192.168.2.6 \
     --model "Chromecast" --available CA5E8412        # CA5E8412 = Netflix
 ```
 
@@ -115,8 +115,8 @@ as `app_availability_rewritten` / `edit  APP_AVAILABILITY …`.
 capture.py               # entry point: cast proxy + mitmproxy + tunnel control
 mitm_addon.py            # mitmproxy addon: writes http.jsonl
 regenerate-bindings.sh   # build cdylib + generate ./generated bindings
-generated/               # git-ignored: vibecast_primitives_ffi.py + native lib
+generated/               # git-ignored: castunion_primitives_ffi.py + native lib
 captures/                # git-ignored: per-session cast.jsonl + http.jsonl
 ```
 
-Re-run `./regenerate-bindings.sh` after changing `crates/vibecast-primitives-ffi`.
+Re-run `./regenerate-bindings.sh` after changing `crates/castunion-primitives-ffi`.

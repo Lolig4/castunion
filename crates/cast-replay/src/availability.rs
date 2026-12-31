@@ -5,7 +5,7 @@
 //! Mirrors how castaway's `proto-cast/src/replay.rs::ReplayIdentity` builds one
 //! from a [`ReplayProvider`] — but that type also pairs the provider with a TLS
 //! acceptor via `proto-cast`/`rustls`, which is not vendored here (`castunion`
-//! has its own TLS stack in `vibecast-cast`/`vibecast-security`). This stops one
+//! has its own TLS stack in `castunion-cast`/`castunion-security`). This stops one
 //! level short of that: a caller wires the resolved provider's credential into
 //! its own TLS config and `AuthResponse`, the way `ReplayIdentity::for_connection`
 //! does. See `docs/CAST-AUTH.md`.

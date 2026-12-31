@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "cast-registry"
-version = "0.2.2"
+version = "0.1.0"
 dependencies = [
  "castaway-paths",
  "serde",
@@ -564,7 +564,7 @@ dependencies = [
 
 [[package]]
 name = "cast-replay"
-version = "0.2.2"
+version = "0.1.0"
 dependencies = [
  "aes",
  "base64 0.23.1",
@@ -594,10 +594,448 @@ dependencies = [
 
 [[package]]
 name = "castaway-paths"
-version = "0.2.2"
+version = "0.1.0"
 dependencies = [
  "tempfile",
  "thiserror",
+]
+
+[[package]]
+name = "castunion-airplay"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "alac",
+ "async-trait",
+ "base64 0.23.1",
+ "bytes",
+ "castunion-core",
+ "castunion-discovery",
+ "castunion-live",
+ "castunion-playfair",
+ "castunion-sdk",
+ "cbc",
+ "ctr",
+ "ed25519-dalek",
+ "hex",
+ "plist",
+ "sha2 0.11.3",
+ "socket2",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "x25519-dalek",
+]
+
+[[package]]
+name = "castunion-apps-dazn"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "castunion-sdk",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "castunion-apps-default"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "castunion-sdk",
+ "reqwest",
+ "tokio",
+ "tracing",
+ "url",
+]
+
+[[package]]
+name = "castunion-apps-mirroring"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "async-trait",
+ "bytes",
+ "castunion-live",
+ "castunion-sdk",
+ "ctr",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "castunion-apps-primevideo"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "castunion-sdk",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "url",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "castunion-apps-svtplay"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "castunion-sdk",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "url",
+ "wiremock",
+]
+
+[[package]]
+name = "castunion-apps-tv4play"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "castunion-sdk",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "url",
+ "wiremock",
+]
+
+[[package]]
+name = "castunion-apps-viaplay"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "castunion-sdk",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "std-uritemplate",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "wiremock",
+]
+
+[[package]]
+name = "castunion-apps-youtube"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "castunion-sdk",
+ "prost",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "url",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "castunion-bridge"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "castunion-messages",
+ "castunion-player-api",
+ "castunion-settings",
+ "futures-util",
+ "http",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "tower",
+ "tracing",
+]
+
+[[package]]
+name = "castunion-cast"
+version = "0.1.0"
+dependencies = [
+ "arc-swap",
+ "castunion-proto",
+ "castunion-security",
+ "futures-util",
+ "prost",
+ "rcgen",
+ "rustls",
+ "rustls-pki-types",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tokio-rustls",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "castunion-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "castunion-platform",
+ "clap",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "castunion-core"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "castunion-cast",
+ "castunion-messages",
+ "castunion-player-api",
+ "castunion-proto",
+ "castunion-sdk",
+ "castunion-security",
+ "castunion-settings",
+ "futures-util",
+ "http",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "castunion-discovery"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "axum-server",
+ "base64 0.23.1",
+ "castunion-security",
+ "hex",
+ "md-5",
+ "mdns-sd",
+ "rcgen",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "tower",
+ "tracing",
+]
+
+[[package]]
+name = "castunion-ffi"
+version = "0.1.0"
+dependencies = [
+ "castunion-platform",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "tracing-logcat",
+ "tracing-subscriber",
+ "uniffi",
+]
+
+[[package]]
+name = "castunion-live"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "castunion-messages"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "castunion-platform"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "castunion-apps-dazn",
+ "castunion-apps-default",
+ "castunion-apps-mirroring",
+ "castunion-apps-primevideo",
+ "castunion-apps-svtplay",
+ "castunion-apps-tv4play",
+ "castunion-apps-viaplay",
+ "castunion-apps-youtube",
+ "castunion-bridge",
+ "castunion-cast",
+ "castunion-core",
+ "castunion-discovery",
+ "castunion-messages",
+ "castunion-player-api",
+ "castunion-receiver",
+ "castunion-sdk",
+ "castunion-security",
+ "castunion-settings",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "toml",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "castunion-player-api"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "castunion-messages",
+ "castunion-settings",
+ "http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "url",
+ "xot",
+]
+
+[[package]]
+name = "castunion-playfair"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "castunion-primitives-ffi"
+version = "0.1.0"
+dependencies = [
+ "castunion-discovery",
+ "castunion-proto",
+ "castunion-security",
+ "prost",
+ "serde_json",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "castunion-proto"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "proptest",
+ "prost",
+ "prost-build",
+ "protox",
+ "thiserror",
+ "tokio-util",
+]
+
+[[package]]
+name = "castunion-receiver"
+version = "0.1.0"
+dependencies = [
+ "castunion-airplay",
+ "castunion-cast",
+ "castunion-core",
+ "castunion-discovery",
+ "castunion-messages",
+ "castunion-player-api",
+ "castunion-sdk",
+ "castunion-security",
+ "castunion-settings",
+ "reqwest",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "castunion-sdk"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "castunion-messages",
+ "castunion-settings",
+ "http",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "castunion-security"
+version = "0.1.0"
+dependencies = [
+ "arc-swap",
+ "base64 0.23.1",
+ "castunion-proto",
+ "hex",
+ "md-5",
+ "prost",
+ "rcgen",
+ "rustls",
+ "rustls-pki-types",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "x509-parser",
+]
+
+[[package]]
+name = "castunion-settings"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
 ]
 
 [[package]]
@@ -809,7 +1247,7 @@ dependencies = [
 
 [[package]]
 name = "crypto-cast-auth"
-version = "0.2.2"
+version = "0.1.0"
 dependencies = [
  "rcgen",
  "rsa",
@@ -3624,7 +4062,7 @@ dependencies = [
 
 [[package]]
 name = "uniffi-bindgen"
-version = "0.2.2"
+version = "0.1.0"
 dependencies = [
  "uniffi",
 ]
@@ -3838,444 +4276,6 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
-
-[[package]]
-name = "vibecast-airplay"
-version = "0.2.2"
-dependencies = [
- "aes",
- "alac",
- "async-trait",
- "base64 0.23.1",
- "bytes",
- "cbc",
- "ctr",
- "ed25519-dalek",
- "hex",
- "plist",
- "sha2 0.11.3",
- "socket2",
- "thiserror",
- "tokio",
- "tokio-util",
- "tracing",
- "vibecast-core",
- "vibecast-discovery",
- "vibecast-live",
- "vibecast-playfair",
- "vibecast-sdk",
- "x25519-dalek",
-]
-
-[[package]]
-name = "vibecast-apps-dazn"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
- "reqwest",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
- "vibecast-sdk",
- "wiremock",
-]
-
-[[package]]
-name = "vibecast-apps-default"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "reqwest",
- "tokio",
- "tracing",
- "url",
- "vibecast-sdk",
-]
-
-[[package]]
-name = "vibecast-apps-mirroring"
-version = "0.2.2"
-dependencies = [
- "aes",
- "async-trait",
- "bytes",
- "ctr",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "vibecast-live",
- "vibecast-sdk",
-]
-
-[[package]]
-name = "vibecast-apps-primevideo"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
- "reqwest",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "url",
- "uuid",
- "vibecast-sdk",
- "wiremock",
-]
-
-[[package]]
-name = "vibecast-apps-svtplay"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "regex",
- "reqwest",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "url",
- "vibecast-sdk",
- "wiremock",
-]
-
-[[package]]
-name = "vibecast-apps-tv4play"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "regex",
- "reqwest",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "url",
- "vibecast-sdk",
- "wiremock",
-]
-
-[[package]]
-name = "vibecast-apps-viaplay"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "reqwest",
- "serde",
- "serde_json",
- "std-uritemplate",
- "tokio",
- "tokio-util",
- "tracing",
- "vibecast-sdk",
- "wiremock",
-]
-
-[[package]]
-name = "vibecast-apps-youtube"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "base64 0.23.1",
- "prost",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
- "tokio",
- "tracing",
- "url",
- "uuid",
- "vibecast-sdk",
- "wiremock",
-]
-
-[[package]]
-name = "vibecast-bridge"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "axum",
- "futures-util",
- "http",
- "serde_json",
- "tokio",
- "tokio-tungstenite",
- "tower",
- "tracing",
- "vibecast-messages",
- "vibecast-player-api",
- "vibecast-settings",
-]
-
-[[package]]
-name = "vibecast-cast"
-version = "0.2.2"
-dependencies = [
- "arc-swap",
- "futures-util",
- "prost",
- "rcgen",
- "rustls",
- "rustls-pki-types",
- "serde_json",
- "thiserror",
- "tokio",
- "tokio-rustls",
- "tokio-util",
- "tracing",
- "vibecast-proto",
- "vibecast-security",
-]
-
-[[package]]
-name = "vibecast-cli"
-version = "0.2.2"
-dependencies = [
- "anyhow",
- "clap",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "vibecast-platform",
-]
-
-[[package]]
-name = "vibecast-core"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "futures-util",
- "http",
- "reqwest",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tokio-util",
- "tracing",
- "uuid",
- "vibecast-cast",
- "vibecast-messages",
- "vibecast-player-api",
- "vibecast-proto",
- "vibecast-sdk",
- "vibecast-security",
- "vibecast-settings",
- "wiremock",
-]
-
-[[package]]
-name = "vibecast-discovery"
-version = "0.2.2"
-dependencies = [
- "axum",
- "axum-server",
- "base64 0.23.1",
- "hex",
- "md-5",
- "mdns-sd",
- "rcgen",
- "rustls",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
- "tokio",
- "tower",
- "tracing",
- "vibecast-security",
-]
-
-[[package]]
-name = "vibecast-ffi"
-version = "0.2.2"
-dependencies = [
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "tracing-logcat",
- "tracing-subscriber",
- "uniffi",
- "vibecast-platform",
-]
-
-[[package]]
-name = "vibecast-live"
-version = "0.2.2"
-dependencies = [
- "bytes",
- "serde_json",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "vibecast-messages"
-version = "0.2.2"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "vibecast-platform"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "reqwest",
- "rustls",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tokio-util",
- "toml",
- "tracing",
- "uuid",
- "vibecast-apps-dazn",
- "vibecast-apps-default",
- "vibecast-apps-mirroring",
- "vibecast-apps-primevideo",
- "vibecast-apps-svtplay",
- "vibecast-apps-tv4play",
- "vibecast-apps-viaplay",
- "vibecast-apps-youtube",
- "vibecast-bridge",
- "vibecast-cast",
- "vibecast-core",
- "vibecast-discovery",
- "vibecast-messages",
- "vibecast-player-api",
- "vibecast-receiver",
- "vibecast-sdk",
- "vibecast-security",
- "vibecast-settings",
-]
-
-[[package]]
-name = "vibecast-player-api"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "http",
- "serde",
- "serde_json",
- "thiserror",
- "url",
- "vibecast-messages",
- "vibecast-settings",
- "xot",
-]
-
-[[package]]
-name = "vibecast-playfair"
-version = "0.2.2"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
-name = "vibecast-primitives-ffi"
-version = "0.2.2"
-dependencies = [
- "prost",
- "serde_json",
- "thiserror",
- "uniffi",
- "vibecast-discovery",
- "vibecast-proto",
- "vibecast-security",
-]
-
-[[package]]
-name = "vibecast-proto"
-version = "0.2.2"
-dependencies = [
- "bytes",
- "proptest",
- "prost",
- "prost-build",
- "protox",
- "thiserror",
- "tokio-util",
-]
-
-[[package]]
-name = "vibecast-receiver"
-version = "0.2.2"
-dependencies = [
- "reqwest",
- "thiserror",
- "tokio",
- "tokio-util",
- "tracing",
- "vibecast-airplay",
- "vibecast-cast",
- "vibecast-core",
- "vibecast-discovery",
- "vibecast-messages",
- "vibecast-player-api",
- "vibecast-sdk",
- "vibecast-security",
- "vibecast-settings",
-]
-
-[[package]]
-name = "vibecast-sdk"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "http",
- "reqwest",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "vibecast-messages",
- "vibecast-settings",
-]
-
-[[package]]
-name = "vibecast-security"
-version = "0.2.2"
-dependencies = [
- "arc-swap",
- "base64 0.23.1",
- "hex",
- "md-5",
- "prost",
- "rcgen",
- "rustls",
- "rustls-pki-types",
- "serde",
- "serde_json",
- "thiserror",
- "vibecast-proto",
- "x509-parser",
-]
-
-[[package]]
-name = "vibecast-settings"
-version = "0.2.2"
-dependencies = [
- "async-trait",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
-]
 
 [[package]]
 name = "wait-timeout"

@@ -41,9 +41,9 @@ them.
   `Ok(None)` otherwise. It stops one level short of `ReplayIdentity`: it does
   not pair the credential with a `rustls::ServerConfig`/`DeviceAuthResponder`,
   because that pairing lives in castaway's `proto-cast`, which is not vendored
-  here — `castunion` has its own TLS stack (`vibecast-cast`/
-  `vibecast-security`). Wiring `resolve_provider`'s output into that stack,
-  behind the `vibecast-security` auth-provider trait the architecture doc
+  here — `castunion` has its own TLS stack (`castunion-cast`/
+  `castunion-security`). Wiring `resolve_provider`'s output into that stack,
+  behind the `castunion-security` auth-provider trait the architecture doc
   describes, is future work and is **not** done by this change.
 
 ## Consequence for an operator
@@ -109,7 +109,7 @@ is treated like any harvested `certs.json` (**never committed**).
 
    `cast-certs-from-carve` (`crates/cast-certs-from-carve`) loads
    `cast_replay::CksTable` and maps each `CastCredential` onto
-   `vibecast-security`'s manifest shape — no protocol is re-implemented. The
+   `castunion-security`'s manifest shape — no protocol is re-implemented. The
    emitted device certificate is `CN=RYW0O FA8FCA6AC5A0, O=Google Inc` under the
    `Eureka Gen1 ICA`: a real Google-issued Cast device identity, borrowed via the
    replay mechanism above.
@@ -128,11 +128,11 @@ registers on the bridge.
 
 ### Why the file route, not the baked-in provider
 
-`cast-replay`'s `build.rs` can bake the table straight into `vibecast-ffi` (set
+`cast-replay`'s `build.rs` can bake the table straight into `castunion-ffi` (set
 the same `CASTAWAY_*` variables at build time) and `availability::resolve_provider`
 would serve it live. We use the `certs.json` file route instead because: it needs
 no FFI rebuild, keeps the borrowed material out of the shipped binary entirely,
-reuses `vibecast-security`'s proven, already-wired auth path, and — since the CKS
+reuses `castunion-security`'s proven, already-wired auth path, and — since the CKS
 *backend* device is revoked while the *table* is not — the static table is the
 better CKS source right now anyway. Wiring `resolve_provider` into
-`vibecast-security` for self-refresh + CRL remains available as future work.
+`castunion-security` for self-refresh + CRL remains available as future work.

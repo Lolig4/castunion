@@ -33,7 +33,7 @@ class MirrorAudioFormat(
 )
 
 /**
- * Reads the frame stream served by `vibecast-live` (see its `link.rs` for the
+ * Reads the frame stream served by `castunion-live` (see its `link.rs` for the
  * format) on a thread of its own.
  */
 class MirrorConnection(
@@ -143,7 +143,7 @@ class MirrorConnection(
         )
 
     private companion object {
-        const val TAG = "vibecast-mirror"
+        const val TAG = "castunion-mirror"
         const val KIND_CONFIG = 0
         const val KIND_VIDEO = 1
         const val KIND_AUDIO = 2

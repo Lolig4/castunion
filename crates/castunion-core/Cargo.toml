@@ -1,0 +1,32 @@
+[package]
+name = "castunion-core"
+description = "Receiver runtime: device hub and platform-namespace handling"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+castunion-proto = { path = "../castunion-proto" }
+castunion-cast = { path = "../castunion-cast" }
+castunion-messages = { path = "../castunion-messages" }
+castunion-player-api = { path = "../castunion-player-api" }
+castunion-sdk = { path = "../castunion-sdk" }
+castunion-settings = { path = "../castunion-settings" }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+async-trait.workspace = true
+reqwest.workspace = true
+http.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+castunion-security = { path = "../castunion-security" }
+tokio-util.workspace = true
+futures-util.workspace = true
+wiremock = "0.6"

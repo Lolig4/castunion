@@ -6,7 +6,7 @@ import android.content.Intent
 
 /**
  * Starts the receiver service when the device boots and after the app is
- * updated, keeping vibecast always-on without manual launching.
+ * updated, keeping castunion always-on without manual launching.
  *
  * `BOOT_COMPLETED` is an exempt background start for the service's
  * `connectedDevice` foreground type (it is not on the Android 14/15

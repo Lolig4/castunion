@@ -1,0 +1,20 @@
+[package]
+name = "castunion-apps-default"
+description = "Default Media Receiver Cast application"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+castunion-sdk = { path = "../castunion-sdk" }
+
+async-trait = { workspace = true }
+tracing = { workspace = true }
+url = { workspace = true }
+
+[dev-dependencies]
+reqwest = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

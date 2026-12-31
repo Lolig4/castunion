@@ -9,7 +9,7 @@ whitelist.
 
 Useful for identifying appIds seen by `tools/capture` (in `cast.jsonl`
 `GET_APP_AVAILABILITY` / `LAUNCH` messages) and for finding an app's receiver
-URL when reverse-engineering it for a vibecast app provider.
+URL when reverse-engineering it for a castunion app provider.
 
 Standard library only — no install needed.
 
@@ -48,6 +48,6 @@ regardless, so they rarely matter.
   `APP_UNAVAILABLE` (and `LAUNCH_ERROR: NOT_FOUND`) without ever querying the
   registry, even though Netflix's web receiver is still registered here.
 - `receiver_url` is the web receiver a Chromecast-class device loads to run the
-  app — the starting point if you ever want vibecast to host that receiver.
+  app — the starting point if you ever want castunion to host that receiver.
 - Some known appIds: `CC1AD845` Default Media Receiver, `233637DE` YouTube,
   `CA5E8412` Netflix, `6313CF39` Viaplay, `95370A1C` SVT Play, `E1DE188D` DAZN.

@@ -269,7 +269,7 @@ class MirrorPlayer(
         /** Content type the Rust mirroring app announces its stream with. */
         const val CONTENT_TYPE = "application/x-castunion-mirror"
 
-        private const val TAG = "vibecast-mirror"
+        private const val TAG = "castunion-mirror"
         private val DONE: ListenableFuture<*> = Futures.immediateVoidFuture()
         private val ITEM = MediaItem.Builder().setMediaId("mirror").build()
 

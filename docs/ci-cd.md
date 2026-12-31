@@ -1,6 +1,6 @@
 # CI/CD
 
-vibecast has two GitHub Actions workflows for validation and one for releasing,
+castunion has two GitHub Actions workflows for validation and one for releasing,
 plus a scheduled security audit. PR validation and release publishing are kept
 in separate workflows so they never entangle.
 
@@ -25,7 +25,7 @@ rest, so unrelated edits skip irrelevant work:
 - **android** — `android/**`, `crates/**`, and `Cargo.*`. The Android app
   bundles the whole workspace via the FFI cdylib, so any crate change can affect
   it. Docs-only, Kodi-only, and other non-code changes skip Android. (We can't
-  cleanly exclude `vibecast-cli` here: dorny/paths-filter ORs its patterns, so a
+  cleanly exclude `castunion-cli` here: dorny/paths-filter ORs its patterns, so a
   `!exclude` would match nearly everything.)
 - **docker** — `Dockerfile`, `docker/**`, `.dockerignore` only (the release
   image is built from prebuilt binaries; the Rust jobs already prove the code
@@ -159,7 +159,7 @@ upgrades. Keep the `.jks` + passwords somewhere safe.
 ```sh
 # mDNS discovery needs host networking; mount a data dir for config + certs.
 docker run --rm --network host \
-  -v "$HOME/.vibecast:/data" \
+  -v "$HOME/.castunion:/data" \
   ghcr.io/lolig4/castunion:latest --data-dir /data
 ```
 

@@ -1,0 +1,34 @@
+[package]
+name = "castunion-receiver"
+description = "Generic Cast receiver composition: bind + supervise one receiver instance (hub + CastV2 TLS + eureka + mDNS) independent of any app set or player"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["fairplay"]
+# AirPlay mirroring; makes the build GPL-3.0, see `castunion-airplay`.
+fairplay = ["castunion-airplay/fairplay"]
+# Advertise each receiver over mDNS from Rust (desktop). Platforms with native
+# discovery omit this and register via their own API, so `mdns-sd` is not linked.
+mdns = ["castunion-discovery/mdns"]
+
+[dependencies]
+castunion-airplay = { path = "../castunion-airplay", default-features = false }
+castunion-cast = { path = "../castunion-cast" }
+castunion-core = { path = "../castunion-core" }
+castunion-discovery = { path = "../castunion-discovery" }
+castunion-messages = { path = "../castunion-messages" }
+castunion-player-api = { path = "../castunion-player-api" }
+castunion-sdk = { path = "../castunion-sdk" }
+castunion-security = { path = "../castunion-security" }
+castunion-settings = { path = "../castunion-settings" }
+
+tokio = { workspace = true }
+tokio-util = { workspace = true, features = ["rt"] }
+reqwest = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }

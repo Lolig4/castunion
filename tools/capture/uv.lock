@@ -673,7 +673,7 @@ wheels = [
 ]
 
 [[package]]
-name = "vibecast-capture"
+name = "castunion-capture"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

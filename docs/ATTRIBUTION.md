@@ -13,16 +13,16 @@ from. The legally binding notices and the full license texts are in
 
 | CastUnion component | Derives from | Author | Upstream license |
 | --- | --- | --- | --- |
-| Backbone: Rust CastV2 core (`vibecast-proto`, `vibecast-cast`, `vibecast-messages`, `vibecast-security`, `vibecast-discovery`), player bridge (`vibecast-bridge`, `vibecast-player-api`), runtime (`vibecast-core`, `vibecast-receiver`, `vibecast-platform`), apps/SDK (`vibecast-sdk`, `vibecast-apps-*`), settings (`vibecast-settings`), CLI desktop server (`vibecast-cli`), UniFFI facades (`vibecast-ffi`, `vibecast-primitives-ffi`) | **vibecast** | Nils Emil Svensson | MIT |
+| Backbone: Rust CastV2 core (`castunion-proto`, `castunion-cast`, `castunion-messages`, `castunion-security`, `castunion-discovery`), player bridge (`castunion-bridge`, `castunion-player-api`), runtime (`castunion-core`, `castunion-receiver`, `castunion-platform`), apps/SDK (`castunion-sdk`, `castunion-apps-*`), settings (`castunion-settings`), CLI desktop server (`castunion-cli`), UniFFI facades (`castunion-ffi`, `castunion-primitives-ffi`) | **vibecast** | Nils Emil Svensson | MIT |
 | Google Cast device authentication: `cast-replay` (credential resolution, cache, rotation), `crypto-cast-auth` (device-auth signing), `castaway-paths`, `cast-registry` | **castaway** | Chaz Schlarp | MIT |
-| Screen mirroring: `vibecast-apps-mirroring` (`offer`, `rtp`, `rtcp`, `receiver`, `stream`), subtype patch for the vendored `mdns-sd` (`vendor/`) | **castaway** (`proto-cast`) | Chaz Schlarp | MIT |
+| Screen mirroring: `castunion-apps-mirroring` (`offer`, `rtp`, `rtcp`, `receiver`, `stream`), subtype patch for the vendored `mdns-sd` (`vendor/`) | **castaway** (`proto-cast`) | Chaz Schlarp | MIT |
 | UI: dashboard, player OSD (Android frontend) | **LeanCast** | addozhang | Apache-2.0 |
 | UI: theme ("wine" palette), now-playing screen (Android frontend) | **Hearth** | 2archiver | Apache-2.0 |
 | UI: QR-code connect screen concept | **FCast** | FUTO | MIT |
 | UI and receiver design inherited through Hearth (Hearth is a fork of PhairPlay); AirPlay/DLNA reference | **PhairPlay** | mazer666 / PhairPlay Contributors | Apache-2.0 |
 | DLNA/UPnP reception (planned) | **castaway** (`proto-dlna`) / **LeanCast** | Chaz Schlarp / addozhang | MIT / Apache-2.0 |
-| AirPlay reception: `vibecast-airplay` (`pairing`, `fairplay`, `mirror`, `audio`, `control`) | **castaway** (`proto-airplay`, `crypto-fairplay`) | Chaz Schlarp | MIT |
-| FairPlay key derivation: `vibecast-playfair` | **castaway** (`crypto-playfair`), a transcription of `playfair` from **UxPlay** / RPiPlay | Chaz Schlarp / the playfair authors | **GPL-3.0** |
+| AirPlay reception: `castunion-airplay` (`pairing`, `fairplay`, `mirror`, `audio`, `control`) | **castaway** (`proto-airplay`, `crypto-fairplay`) | Chaz Schlarp | MIT |
+| FairPlay key derivation: `castunion-playfair` | **castaway** (`crypto-playfair`), a transcription of `playfair` from **UxPlay** / RPiPlay | Chaz Schlarp / the playfair authors | **GPL-3.0** |
 
 The same mapping, in the wording of the architecture document, is in
 [`CASTUNION-ARCHITECTURE.md`](CASTUNION-ARCHITECTURE.md) ("Herkunft der Teile").
@@ -40,7 +40,7 @@ the combined work. CastUnion itself is distributed under the MIT License (see
 full in [`NOTICE`](../NOTICE). Hearth is a fork of PhairPlay, so the PhairPlay
 attribution applies both directly and via Hearth.
 
-**Exception — AirPlay mirroring.** `vibecast-playfair` is GPL-3.0. A build that
+**Exception — AirPlay mirroring.** `castunion-playfair` is GPL-3.0. A build that
 contains it (the default, cargo feature `fairplay`) may only be distributed as a
 whole under the GPL-3.0. Building with `--no-default-features` leaves it out; what
 remains is MIT/Apache-2.0 and still plays unencrypted AirPlay audio, but iPhones,

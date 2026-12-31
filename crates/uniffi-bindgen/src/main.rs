@@ -1,10 +1,10 @@
 //! Version-locked `uniffi-bindgen` entry point.
 //!
-//! Generates foreign bindings from the compiled `vibecast-ffi` library, e.g.:
+//! Generates foreign bindings from the compiled `castunion-ffi` library, e.g.:
 //!
 //! ```sh
 //! cargo run -p uniffi-bindgen -- generate \
-//!     --library target/<abi>/release/libvibecast_ffi.so \
+//!     --library target/<abi>/release/libcastunion_ffi.so \
 //!     --language kotlin --out-dir android/app/build/generated/uniffi
 //! ```
 

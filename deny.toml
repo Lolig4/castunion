@@ -1,7 +1,7 @@
 # cargo-deny configuration. Run: cargo deny check
 [advisories]
 version = 2
-# vibecast's own device-auth (`vibecast-security`) signs via aws-lc-rs and needs no
+# castunion's own device-auth (`castunion-security`) signs via aws-lc-rs and needs no
 # RSA. `rsa` (RUSTSEC-2023-0071, Marvin timing attack) is back as a dependency only
 # through the vendored `cast-replay`/`crypto-cast-auth` (castaway's Cast device-auth
 # *replay* mechanism, see docs/CAST-AUTH.md): there it signs/re-issues a peer
@@ -61,7 +61,7 @@ allow = [
 ]
 confidence-threshold = 0.9
 # Only the optional FairPlay key derivation; see docs/ATTRIBUTION.md.
-exceptions = [{ allow = ["GPL-3.0-only"], crate = "vibecast-playfair" }]
+exceptions = [{ allow = ["GPL-3.0-only"], crate = "castunion-playfair" }]
 
 [sources]
 unknown-registry = "deny"

@@ -15,19 +15,19 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import uniffi.vibecast_ffi.LogLevel
-import uniffi.vibecast_ffi.LogSink
-import uniffi.vibecast_ffi.PlayerStartedInfo
-import uniffi.vibecast_ffi.ReceiverHandle
-import uniffi.vibecast_ffi.ReceiverObserver
-import uniffi.vibecast_ffi.ServerConfig
+import uniffi.castunion_ffi.LogLevel
+import uniffi.castunion_ffi.LogSink
+import uniffi.castunion_ffi.PlayerStartedInfo
+import uniffi.castunion_ffi.ReceiverHandle
+import uniffi.castunion_ffi.ReceiverObserver
+import uniffi.castunion_ffi.ServerConfig
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.SocketException
 import java.util.concurrent.Executors
 
 /**
- * `connectedDevice` foreground service hosting the vibecast server.
+ * `connectedDevice` foreground service hosting the castunion server.
  *
  * Always-on by design: the service is started at boot, after app updates
  * ([BootReceiver]), and whenever the app is opened, and it restarts itself
@@ -324,12 +324,12 @@ class CastReceiverService :
         if (wifiLock != null) return
         val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         wifiLock =
-            wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "vibecast:receiver").apply {
+            wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "castunion:receiver").apply {
                 setReferenceCounted(false)
                 acquire()
             }
         multicastLock =
-            wifi.createMulticastLock("vibecast:mdns").apply {
+            wifi.createMulticastLock("castunion:mdns").apply {
                 setReferenceCounted(false)
                 acquire()
             }
@@ -424,8 +424,8 @@ class CastReceiverService :
     }
 
     companion object {
-        private const val TAG = "vibecast"
-        private const val CHANNEL_ID = "vibecast_receiver"
+        private const val TAG = "castunion"
+        private const val CHANNEL_ID = "castunion_receiver"
         private const val NOTIFICATION_ID = 1
 
         // Waiting for certificates pushed via adb: poll slowly.

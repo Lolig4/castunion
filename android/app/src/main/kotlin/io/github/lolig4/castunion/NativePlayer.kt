@@ -210,7 +210,7 @@ class NativePlayer(
     }
 
     companion object {
-        private const val TAG = "vibecast-player"
+        private const val TAG = "castunion-player"
         private const val PING_INTERVAL_SEC = 20L
         private const val WS_NORMAL_CLOSURE = 1000
         private const val RECONNECT_BASE_MS = 1_500L

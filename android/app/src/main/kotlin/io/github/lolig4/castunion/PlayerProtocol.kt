@@ -3,7 +3,7 @@ package io.github.lolig4.castunion
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Playback state tokens expected by `vibecast-player-api` (`PlayerState`). */
+/** Playback state tokens expected by `castunion-player-api` (`PlayerState`). */
 enum class CastPlayerState(
     val wireName: String,
 ) {
@@ -13,7 +13,7 @@ enum class CastPlayerState(
     BUFFERING("BUFFERING"),
 }
 
-/** Idle reason tokens expected by `vibecast-player-api` (`IdleReason`). */
+/** Idle reason tokens expected by `castunion-player-api` (`IdleReason`). */
 enum class CastIdleReason(
     val wireName: String,
 ) {
@@ -115,9 +115,9 @@ data class DeviceCapabilityProfile(
 )
 
 /**
- * JSON codec for the vibecast `/player` WebSocket wire protocol.
+ * JSON codec for the castunion `/player` WebSocket wire protocol.
  *
- * Mirrors `crates/vibecast-player-api/src/protocol.rs` (`#[serde(tag = "type")]`
+ * Mirrors `crates/castunion-player-api/src/protocol.rs` (`#[serde(tag = "type")]`
  * with camelCase fields).
  */
 object PlayerProtocol {

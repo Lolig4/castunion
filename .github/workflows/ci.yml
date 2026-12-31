@@ -5,7 +5,7 @@ name: CI
 #
 # Every job is gated on a `changes` filter so unrelated edits skip irrelevant
 # work: a docs-only or Kodi-only change runs nothing heavy; a change confined to
-# the desktop-only `vibecast-cli` crate skips Android (the CLI binary is not part
+# the desktop-only `castunion-cli` crate skips Android (the CLI binary is not part
 # of the FFI cdylib / APK). A single always-run `ci-success` gate aggregates the
 # result so branch protection has one stable required check even when jobs skip.
 
@@ -172,7 +172,7 @@ jobs:
         with:
           tool: cargo-ndk
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      # Builds vibecast-ffi per ABI (cargo-ndk), generates the UniFFI Kotlin
+      # Builds castunion-ffi per ABI (cargo-ndk), generates the UniFFI Kotlin
       # bindings, then compiles + lints the app (ktlint/detekt/Android Lint).
       - name: Gradle assemble + lint
         working-directory: android

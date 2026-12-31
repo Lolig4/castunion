@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "vibecast"
+rootProject.name = "castunion"
 include(":app")

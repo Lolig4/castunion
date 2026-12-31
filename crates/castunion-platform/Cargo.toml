@@ -1,0 +1,50 @@
+[package]
+name = "castunion-platform"
+description = "Shared receiver compose/run orchestration consumed by every platform binding"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["fairplay"]
+# AirPlay mirroring; makes the build GPL-3.0, see `castunion-airplay`.
+fairplay = ["castunion-receiver/fairplay"]
+# Advertise each per-player receiver over mDNS from Rust. Off by default so
+# bindings with native discovery need not link `mdns-sd`; the
+# desktop `castunion-cli` opts in.
+mdns = ["castunion-receiver/mdns"]
+
+[dependencies]
+castunion-cast = { path = "../castunion-cast" }
+castunion-security = { path = "../castunion-security" }
+castunion-discovery = { path = "../castunion-discovery" }
+castunion-bridge = { path = "../castunion-bridge" }
+castunion-core = { path = "../castunion-core" }
+castunion-player-api = { path = "../castunion-player-api" }
+castunion-receiver = { path = "../castunion-receiver", default-features = false }
+castunion-sdk = { path = "../castunion-sdk" }
+castunion-settings = { path = "../castunion-settings" }
+castunion-messages = { path = "../castunion-messages" }
+castunion-apps-default = { path = "../castunion-apps-default" }
+castunion-apps-mirroring = { path = "../castunion-apps-mirroring" }
+castunion-apps-svtplay = { path = "../castunion-apps-svtplay" }
+castunion-apps-tv4play = { path = "../castunion-apps-tv4play" }
+castunion-apps-viaplay = { path = "../castunion-apps-viaplay" }
+castunion-apps-primevideo = { path = "../castunion-apps-primevideo" }
+castunion-apps-youtube = { path = "../castunion-apps-youtube" }
+castunion-apps-dazn = { path = "../castunion-apps-dazn" }
+
+tokio = { workspace = true }
+tokio-util = { workspace = true, features = ["rt"] }
+async-trait = { workspace = true }
+reqwest = { workspace = true }
+rustls = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }

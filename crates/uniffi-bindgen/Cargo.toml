@@ -1,6 +1,6 @@
 [package]
 name = "uniffi-bindgen"
-description = "Version-locked uniffi-bindgen CLI for generating vibecast-ffi bindings"
+description = "Version-locked uniffi-bindgen CLI for generating castunion-ffi bindings"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,7 +13,7 @@ name = "uniffi-bindgen"
 path = "src/main.rs"
 
 # The `cli` feature (clap + bindgen) is isolated to this dev tool so it never
-# links into the shipped `vibecast-ffi` cdylib. The version tracks the workspace
+# links into the shipped `castunion-ffi` cdylib. The version tracks the workspace
 # `uniffi` dep so generated bindings always match the scaffolding.
 [dependencies]
 uniffi = { workspace = true, features = ["cli"] }

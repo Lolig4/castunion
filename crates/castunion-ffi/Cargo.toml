@@ -1,0 +1,33 @@
+[package]
+name = "castunion-ffi"
+description = "Platform-neutral UniFFI facade over the castunion receiver (Android/iOS/...)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "castunion_ffi"
+# cdylib: the .so/.dylib the platform loads. lib: unit tests + workspace reuse.
+crate-type = ["cdylib", "lib"]
+
+[features]
+default = ["fairplay"]
+# AirPlay mirroring; makes the build GPL-3.0, see `castunion-airplay`.
+fairplay = ["castunion-platform/fairplay"]
+
+[dependencies]
+castunion-platform = { path = "../castunion-platform", default-features = false, features = ["mdns"] }
+
+tokio = { workspace = true }
+uniffi = { workspace = true }
+thiserror = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+# Android tracing sink (no liblog FFI). cfg-gated so host/iOS builds skip it.
+[target.'cfg(target_os = "android")'.dependencies]
+tracing-logcat = { workspace = true }

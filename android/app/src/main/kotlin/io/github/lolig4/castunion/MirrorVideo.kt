@@ -261,7 +261,7 @@ class MirrorVideo(
     }
 
     private companion object {
-        const val TAG = "vibecast-mirror"
+        const val TAG = "castunion-mirror"
         const val MAX_WIDTH = 1920
         const val MAX_HEIGHT = 1080
         const val MAX_INPUT_SIZE = 2 * 1024 * 1024

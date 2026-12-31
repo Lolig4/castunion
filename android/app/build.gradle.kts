@@ -9,7 +9,7 @@ plugins {
 }
 
 // ---------------------------------------------------------------------------
-// Rust integration: cargo-ndk builds the vibecast-ffi cdylib per ABI, and
+// Rust integration: cargo-ndk builds the castunion-ffi cdylib per ABI, and
 // uniffi-bindgen generates the Kotlin bindings from the compiled library.
 // Both run from the Cargo workspace root (the repo, one level above android/).
 // ---------------------------------------------------------------------------
@@ -21,7 +21,7 @@ val rustAbis = listOf("arm64-v8a", "x86_64")
 
 // Single source of truth for the app version; release-please bumps the literal
 // below on release (see release-please-config.json extra-files).
-val appVersionName = "0.2.2" // x-release-please-version
+val appVersionName = "0.1.0" // x-release-please-version
 
 // Derive a monotonic versionCode from the semver name
 // (MAJOR*10000 + MINOR*100 + PATCH), ignoring any prerelease suffix. Floored at
@@ -67,7 +67,7 @@ fun Exec.applyCargoEnvironment() {
 val cargoBuildAndroid =
     tasks.register<Exec>("cargoBuildAndroid") {
         group = "rust"
-        description = "Cross-compile vibecast-ffi (release) for ${rustAbis.joinToString()} via cargo-ndk"
+        description = "Cross-compile castunion-ffi (release) for ${rustAbis.joinToString()} via cargo-ndk"
         workingDir = workspaceDir
         val self = this
         doFirst { self.applyCargoEnvironment() }
@@ -82,7 +82,7 @@ val cargoBuildAndroid =
                 "build",
                 "--release",
                 "-p",
-                "vibecast-ffi",
+                "castunion-ffi",
             )
         commandLine(cmd)
     }
@@ -94,17 +94,17 @@ val cargoBuildAndroid =
 val cargoBuildHostFfi =
     tasks.register<Exec>("cargoBuildHostFfi") {
         group = "rust"
-        description = "Build vibecast-ffi for the host (unstripped) for uniffi-bindgen"
+        description = "Build castunion-ffi for the host (unstripped) for uniffi-bindgen"
         workingDir = workspaceDir
         val self = this
         doFirst { self.applyCargoEnvironment() }
-        commandLine(cargo, "build", "-p", "vibecast-ffi")
+        commandLine(cargo, "build", "-p", "castunion-ffi")
     }
 
 val generateUniffiKotlin =
     tasks.register<Exec>("generateUniffiKotlin") {
         group = "rust"
-        description = "Generate Kotlin bindings from the host vibecast-ffi library"
+        description = "Generate Kotlin bindings from the host castunion-ffi library"
         dependsOn(cargoBuildHostFfi)
         workingDir = workspaceDir
         val self = this
@@ -115,10 +115,10 @@ val generateUniffiKotlin =
             uniffiGenDir.get().asFile.mkdirs()
             val debugDir = File(workspaceDir, "target/debug")
             val lib =
-                listOf("libvibecast_ffi.dylib", "libvibecast_ffi.so", "vibecast_ffi.dll")
+                listOf("libcastunion_ffi.dylib", "libcastunion_ffi.so", "castunion_ffi.dll")
                     .map { File(debugDir, it) }
                     .firstOrNull { it.exists() }
-                    ?: throw GradleException("host vibecast-ffi library not found in $debugDir")
+                    ?: throw GradleException("host castunion-ffi library not found in $debugDir")
             self.commandLine(
                 cargo,
                 "run",

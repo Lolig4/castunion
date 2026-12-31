@@ -1,6 +1,6 @@
-//! Emit a vibecast `certs.json` from cast-replay's carved CKS table.
+//! Emit a castunion `certs.json` from cast-replay's carved CKS table.
 //!
-//! castunion dev tool. `vibecast-security`'s `CertificateStore` loads a manifest of
+//! castunion dev tool. `castunion-security`'s `CertificateStore` loads a manifest of
 //! peer certificates with precomputed device-auth signatures; `cast-replay` carries
 //! exactly that, as an offline table, when it is built with a carve
 //! (`CASTAWAY_AIRRECEIVER_CARVE`, see `docs/CAST-AUTH.md`). This bridges the two: one

@@ -115,7 +115,7 @@ jobs:
       - name: Install aws-lc-rs build deps
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake clang
       - name: Build castunion (release)
-        run: cargo build -p vibecast-cli --release --locked --target ${{ matrix.target }}
+        run: cargo build -p castunion-cli --release --locked --target ${{ matrix.target }}
       - name: Package
         run: |
           name="castunion-${{ needs.release-please.outputs.tag }}-${{ matrix.target }}"
@@ -152,7 +152,7 @@ jobs:
         with:
           key: release-aarch64-apple-darwin
       - name: Build castunion (release)
-        run: cargo build -p vibecast-cli --release --locked --target aarch64-apple-darwin
+        run: cargo build -p castunion-cli --release --locked --target aarch64-apple-darwin
       - name: Package
         run: |
           name="castunion-${{ needs.release-please.outputs.tag }}-aarch64-apple-darwin"

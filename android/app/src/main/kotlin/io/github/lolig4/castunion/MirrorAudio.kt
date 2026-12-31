@@ -288,7 +288,7 @@ class MirrorAudio(
     }
 
     private companion object {
-        const val TAG = "vibecast-mirror"
+        const val TAG = "castunion-mirror"
         const val BYTES_PER_SAMPLE = 2
         const val QUEUE_FRAMES = 256
         const val POLL_MS = 20L

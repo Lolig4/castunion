@@ -549,7 +549,7 @@ class ExoPlayerController(
     }
 
     companion object {
-        private const val TAG = "vibecast-exo"
+        private const val TAG = "castunion-exo"
         private const val STATE_TICK_MS = 1_000L
         private const val PLAYER_REQUEST_CODE = 42
     }

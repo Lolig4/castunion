@@ -18,7 +18,7 @@ tracing.workspace = true
 # peer key in each of the three encodings the two paths use.
 rsa.workspace = true
 sha1.workspace = true
-# Not `sha2.workspace = true`: the workspace pins sha2 0.11 for vibecast's own TLS/
+# Not `sha2.workspace = true`: the workspace pins sha2 0.11 for castunion's own TLS/
 # hashing code, but `rsa` 0.9's `sha2` feature needs the 0.10 `digest` generation.
 # The two sha2 majors simply coexist in the dependency graph (castaway's own
 # Cargo.lock resolves both for the same reason); this is a deliberate per-crate
@@ -52,11 +52,11 @@ time.workspace = true
 # The backend fetch: blocking, driven from spawn_blocking, pinned to the two
 # roots the reference client pins rather than the system store.
 ureq.workspace = true
-# The workspace's rustls defaults to the aws-lc-rs provider (what vibecast's own
+# The workspace's rustls defaults to the aws-lc-rs provider (what castunion's own
 # TLS stack uses); this crate calls `rustls::crypto::ring::default_provider()`
 # explicitly for the backend fetch's root-of-trust config, unchanged from
 # castaway, so it additionally needs the `ring` feature. Cargo unifies features
-# per dependency version, so this does not change what vibecast's own crates get.
+# per dependency version, so this does not change what castunion's own crates get.
 rustls = { workspace = true, features = ["ring"] }
 tokio = { workspace = true, features = ["rt", "time"] }
 

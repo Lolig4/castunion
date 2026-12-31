@@ -45,7 +45,7 @@ class Settings(
         set(value) = prefs.edit { putBoolean(KEY_YOUTUBE_LINKED, value) }
 
     private companion object {
-        const val PREFS = "vibecast"
+        const val PREFS = "castunion"
         const val KEY_MODEL = "model"
         const val KEY_PLAYER_PORT = "player_port"
         const val KEY_NATIVE_PLAYER_ID = "native_player_id"

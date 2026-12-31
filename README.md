@@ -73,10 +73,10 @@ supply them.
 
 ```sh
 # Run the server directly. Binary name: `castunion`
-cargo run -p vibecast-cli
+cargo run -p castunion-cli
 
 # Release build
-cargo build -p vibecast-cli --release
+cargo build -p castunion-cli --release
 ```
 
 Start it, then connect the browser player (`http://<host>:8010/`) or the Kodi
@@ -92,7 +92,7 @@ builds the APK. Needs **JDK 17**, **Android NDK r28+**, and **`cargo-ndk`**
 
 ```sh
 # .so per ABI
-cargo ndk -t arm64-v8a -t x86_64 -P 24 build --release -p vibecast-ffi
+cargo ndk -t arm64-v8a -t x86_64 -P 24 build --release -p castunion-ffi
 
 # app + lint gate
 cd android && ./gradlew :app:assembleDebug lintDebug ktlintCheck detekt
@@ -129,6 +129,6 @@ MIT/Apache-2.0 aggregate because parts of the UI derive from Apache-2.0
 projects. See [`LICENSE`](LICENSE) for our own terms and [`NOTICE`](NOTICE) for
 the upstream copyright lines and license texts that must be preserved.
 
-One part is different: AirPlay mirroring uses `vibecast-playfair`, which is GPL-3.0.
+One part is different: AirPlay mirroring uses `castunion-playfair`, which is GPL-3.0.
 A build with it (the default) may only be passed on under the GPL-3.0; build with
 `--no-default-features` to leave it out. See [`docs/ATTRIBUTION.md`](docs/ATTRIBUTION.md).

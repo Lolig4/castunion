@@ -12,7 +12,7 @@ import java.io.File
  *
  * ```sh
  * adb exec-out run-as io.github.lolig4.castunion \
- *     tee files/certs.json < ~/.vibecast/certs.json > /dev/null
+ *     tee files/certs.json < ~/.castunion/certs.json > /dev/null
  * ```
  */
 object Provisioning {

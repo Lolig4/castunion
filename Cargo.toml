@@ -1,35 +1,35 @@
-# vibecast: a native Google Cast receiver, organized as a Cargo workspace of
+# CastUnion: a native Google Cast receiver, organized as a Cargo workspace of
 # focused crates (protocol, transport, discovery, bridge, runtime, apps, CLI).
 [workspace]
 resolver = "2"
 exclude = ["vendor"]
 members = [
-    "crates/vibecast-proto",
-    "crates/vibecast-security",
-    "crates/vibecast-cast",
-    "crates/vibecast-discovery",
-    "crates/vibecast-messages",
-    "crates/vibecast-settings",
-    "crates/vibecast-player-api",
-    "crates/vibecast-bridge",
-    "crates/vibecast-sdk",
-    "crates/vibecast-live",
-    "crates/vibecast-playfair",
-    "crates/vibecast-airplay",
-    "crates/vibecast-apps-default",
-    "crates/vibecast-apps-mirroring",
-    "crates/vibecast-apps-svtplay",
-    "crates/vibecast-apps-tv4play",
-    "crates/vibecast-apps-viaplay",
-    "crates/vibecast-apps-primevideo",
-    "crates/vibecast-apps-youtube",
-    "crates/vibecast-apps-dazn",
-    "crates/vibecast-core",
-    "crates/vibecast-receiver",
-    "crates/vibecast-platform",
-    "crates/vibecast-cli",
-    "crates/vibecast-ffi",
-    "crates/vibecast-primitives-ffi",
+    "crates/castunion-proto",
+    "crates/castunion-security",
+    "crates/castunion-cast",
+    "crates/castunion-discovery",
+    "crates/castunion-messages",
+    "crates/castunion-settings",
+    "crates/castunion-player-api",
+    "crates/castunion-bridge",
+    "crates/castunion-sdk",
+    "crates/castunion-live",
+    "crates/castunion-playfair",
+    "crates/castunion-airplay",
+    "crates/castunion-apps-default",
+    "crates/castunion-apps-mirroring",
+    "crates/castunion-apps-svtplay",
+    "crates/castunion-apps-tv4play",
+    "crates/castunion-apps-viaplay",
+    "crates/castunion-apps-primevideo",
+    "crates/castunion-apps-youtube",
+    "crates/castunion-apps-dazn",
+    "crates/castunion-core",
+    "crates/castunion-receiver",
+    "crates/castunion-platform",
+    "crates/castunion-cli",
+    "crates/castunion-ffi",
+    "crates/castunion-primitives-ffi",
     "crates/uniffi-bindgen",
     # Vendored from castaway (MIT, Chaz Schlarp): the Google Cast device-auth
     # replay mechanism, carrying no bundled credential material. See
@@ -42,9 +42,9 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.2"
+version = "0.1.0"
 edition = "2021"
-# UniFFI 0.32 (vibecast-ffi) sets the workspace floor at 1.87.
+# UniFFI 0.32 (castunion-ffi) sets the workspace floor at 1.87.
 rust-version = "1.87"
 publish = false
 license = "MIT"
@@ -119,10 +119,10 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 clap = { version = "4", features = ["derive"] }
 toml = "1.1"
 
-# FFI bindings (vibecast-ffi): Kotlin/Swift/... from one Rust facade
+# FFI bindings (castunion-ffi): Kotlin/Swift/... from one Rust facade
 uniffi = "0.32"
 
-# Android tracing sink (vibecast-ffi, target_os = "android" only)
+# Android tracing sink (castunion-ffi, target_os = "android" only)
 tracing-logcat = "0.1"
 
 # Dev / test

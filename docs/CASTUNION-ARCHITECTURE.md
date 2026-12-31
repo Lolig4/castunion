@@ -15,8 +15,8 @@ APK + Linux + Windows + macOS). Alle Lizenzen sind permissiv (MIT / Apache-2.0).
 | Rückgrat: Rust-Cast-Core, UniFFI, Android/Win/Linux-Builds, Discovery, Player-Bridge | **vibecast** (Nils Emil Svensson) | MIT |
 | Google-Cast-Geräteauth (Replay-Mechanismus, 2 Identitäten, CRL, Rotation) | **castaway** `cast-replay` + `crypto-cast-auth` (Chaz Schlarp) | MIT |
 | DLNA/UPnP-Empfang (später) | **castaway** `proto-dlna` / **leancast** | MIT / Apache-2.0 |
-| AirPlay-Empfang (`vibecast-airplay`) | **castaway** `proto-airplay` | MIT |
-| FairPlay-Schlüssel (`vibecast-playfair`, Feature `fairplay`) | **castaway** `crypto-playfair` / UxPlay `playfair` | **GPL-3.0** |
+| AirPlay-Empfang (`castunion-airplay`) | **castaway** `proto-airplay` | MIT |
+| FairPlay-Schlüssel (`castunion-playfair`, Feature `fairplay`) | **castaway** `crypto-playfair` / UxPlay `playfair` | **GPL-3.0** |
 | UI: Dashboard, Player-OSD | **LeanCast** (addozhang) | Apache-2.0 |
 | UI: Theme/Wein-Palette, Now-Playing | **Hearth** (2archiver) | Apache-2.0 |
 | UI: QR-Connect-Screen | **FCast** (FUTO) | MIT |
@@ -37,7 +37,7 @@ Empfänger *replayen* deshalb Signaturen aus fremden Produkten (AirReceiver/AirS
 
 **Folge:** Out of the box casten nur Clients, die die Auth überspringen (VLC,
 pychromecast). Für YouTube/Google Home braucht es Credentials. Zwei Wege:
-1. **certs.json** (vibecast-Weg, bereits unterstützt): von einem echten Gerät /
+1. **certs.json** (castunion-Weg, bereits unterstützt): von einem echten Gerät /
    AirReceiver geerntetes Manifest, per adb in den App-Datenordner gelegt.
 2. **Carve** (castaway-Weg): AirReceiver-/AirServer-Installer + Carve-Skripte → gebündelte Identität.
 
@@ -51,10 +51,10 @@ mit Credentials casten auch Handy-Apps — bis Google die Identität sperrt.
 castunion/
   Cargo.toml                 # Workspace (Sonnet erweitert members + [patch])
   crates/
-    vibecast-*               # vom Rückgrat übernommen (vorerst Namen behalten)
+    castunion-*               # vom Rückgrat übernommen (vorerst Namen behalten)
     castunion-cast-auth/     # NEU: castaways cast-replay + crypto-cast-auth, Nix-frei
-    vibecast-security/       # erhält einen AuthProvider-Trait (certs.json ODER cast-auth)
-    vibecast-ffi/            # UniFFI-Fassade (unverändert lassen, nur bei Bedarf erweitern)
+    castunion-security/       # erhält einen AuthProvider-Trait (certs.json ODER cast-auth)
+    castunion-ffi/            # UniFFI-Fassade (unverändert lassen, nur bei Bedarf erweitern)
   android/                   # Android-App (Gemini: neue Compose/M3-UI)
   packaging/, docker/, .github/  # Win/Linux/APK-Builds, CI (DeepSeek: anpassen)
   NOTICE, docs/              # Zuordnung/Doku (DeepSeek)
@@ -63,9 +63,9 @@ castunion/
 ## Frozen interfaces (Worker arbeiten dagegen, nicht daran vorbei)
 
 ### 1. Device-Auth-Provider (Sonnet besitzt crates/)
-`vibecast-security` bekommt einen Trait, den sowohl der bestehende certs.json-Store
+`castunion-security` bekommt einen Trait, den sowohl der bestehende certs.json-Store
 als auch der neue cast-auth-Provider erfüllen. Bestehende ö.API von
-`vibecast-security` (CertificateStore, CertResolver, server_config, CertificateBundle)
+`castunion-security` (CertificateStore, CertResolver, server_config, CertificateBundle)
 **bleibt**; der cast-auth-Weg ist additiv und über Fallback eingebunden
 (cast-auth wenn `has_bundled_identity()`, sonst certs.json). Keine Signatur der
 FFI (`ServerConfig`, `ReceiverHandle`, `ReceiverObserver`) brechen.
@@ -83,7 +83,7 @@ DeepSeek fasst `NOTICE`/Attribution, `README.md`, CI-Workflows an — **nie**
 `crates/` oder `android/app/src` (Kollision).
 
 ## Kein Umbenennen der Rust-Crate-/Kotlin-Package-Namen in Runde 1
-Das interne `vibecast-`-Crate-Präfix bleibt vorerst; die Android-App-ID ist
+Das interne `castunion-`-Crate-Präfix bleibt vorerst; die Android-App-ID ist
 `io.github.lolig4.castunion`, damit die
 funktionierende Build-Verdrahtung nicht bricht. Globales Rebranding ist eine
 eigene, spätere Runde.

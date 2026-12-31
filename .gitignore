@@ -26,7 +26,7 @@ certs/
 # nextest CI artifact
 junit.xml
 
-# Python (the Kodi add-on at kodi/service.vibecast/ and the tools/capture/ dev tool)
+# Python (the Kodi add-on at kodi/service.castunion/ and the tools/capture/ dev tool)
 __pycache__/
 *.py[cod]
 

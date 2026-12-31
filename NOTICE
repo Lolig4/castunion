@@ -73,12 +73,12 @@ License:  MIT License
 Used for: Google Cast device authentication — the `cast-replay` replay mechanism
           (credential resolution, cache, rotation), `crypto-cast-auth` (device-auth
           signing), `castaway-paths` and the cast credential registry; screen
-          mirroring; AirPlay reception (`vibecast-airplay`).
+          mirroring; AirPlay reception (`castunion-airplay`).
 
-The crate `vibecast-playfair` also comes from castaway, but transcribes the
+The crate `castunion-playfair` also comes from castaway, but transcribes the
 `playfair` library of UxPlay (https://github.com/FDH2/UxPlay) and RPiPlay, which is
 under the GNU General Public License v3. That license applies to the crate and to any
-binary built with it; its text is in `crates/vibecast-playfair/LICENSE`.
+binary built with it; its text is in `crates/castunion-playfair/LICENSE`.
 
 Copyright (c) 2026 Chaz Schlarp
 

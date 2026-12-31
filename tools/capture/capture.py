@@ -7,12 +7,12 @@ decrypted HTTP/HTTPS egress is logged to ``http.jsonl``. Merge the two streams
 by ``ts`` to see the whole picture of how an app talks to its backend.
 
 The Cast protocol pieces (certificate bundle, device-auth reply, framing,
-payload decode, mDNS advertisement) come from the ``vibecast-primitives-ffi``
+payload decode, mDNS advertisement) come from the ``castunion-primitives-ffi``
 Rust crate via UniFFI — this tool contains no re-implementation of them.
 
 Usage::
 
-    uv run capture.py --certs ~/.vibecast/certs.json --upstream 192.168.2.6
+    uv run capture.py --certs ~/.castunion/certs.json --upstream 192.168.2.6
 
 See README.md for one-time setup (WireGuard tunnel + mitmproxy CA on the
 device). Ctrl-C stops the session.
@@ -39,10 +39,10 @@ from typing import Any
 # README.md / regenerate-bindings.sh); make them importable.
 sys.path.insert(0, str(Path(__file__).parent / "generated"))
 try:
-    import vibecast_primitives_ffi as vc
+    import castunion_primitives_ffi as vc
 except ImportError as exc:  # pragma: no cover - setup guard
     sys.exit(
-        f"Could not import the vibecast primitives bindings ({exc}).\n"
+        f"Could not import the castunion primitives bindings ({exc}).\n"
         "Generate them first:  ./regenerate-bindings.sh   (see README.md)."
     )
 

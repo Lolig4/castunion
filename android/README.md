@@ -1,6 +1,6 @@
-# vibecast for Android TV
+# CastUnion for Android TV
 
-An Android TV app that runs the vibecast receiver on the device. The Rust core
+An Android TV app that runs the castunion receiver on the device. The Rust core
 is loaded through UniFFI-generated Kotlin bindings and runs in a foreground
 service, advertising each connected player over `NsdManager`. It runs alongside
 the device's built-in Cast receiver.
@@ -42,14 +42,14 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 PKG=io.github.lolig4.castunion
 adb shell run-as "$PKG" mkdir -p files
-adb push ~/.vibecast/certs.json /data/local/tmp/certs.json
+adb push ~/.castunion/certs.json /data/local/tmp/certs.json
 adb shell run-as "$PKG" cp /data/local/tmp/certs.json files/certs.json
 adb shell rm /data/local/tmp/certs.json
 ```
 
 ## Run
 
-vibecast is always on. The receiver service starts when the TV boots, after
+castunion is always on. The receiver service starts when the TV boots, after
 app updates, and whenever the app is opened — there is nothing to press. If
 startup fails (e.g. certificates are not provisioned yet), the service stays
 up, shows the error, and retries with backoff; pushing `certs.json` via adb
@@ -62,7 +62,7 @@ intentionally keeps a force-stopped app down until it is opened again.
 
 ```sh
 adb shell am start -n io.github.lolig4.castunion/.MainActivity   # opens the dashboard
-adb logcat -s vibecast                                      # Rust + Kotlin receiver logs
+adb logcat -s castunion                                      # Rust + Kotlin receiver logs
 ```
 
 The dashboard mirrors the same Rust log stream (plus a few Kotlin-side
