@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.2.0](https://github.com/Lolig4/castunion/compare/v0.1.0...v0.2.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* rename everything to castunion and start versioning at 0.1.0
+* rebrand to CastUnion for release (app id io.github.lolig4.castunion, castunion binary, pipeline, android lint)
+
+### Features
+
+* **airplay:** receive AirPlay music and screen mirroring ([0c381ca](https://github.com/Lolig4/castunion/commit/0c381cafd707dab7ffea0b40303b0cb7517d1837))
+* **android:** adb switch for software video decoding ([9fae8f4](https://github.com/Lolig4/castunion/commit/9fae8f489948dd0bd7b20613bcf537def5ccfea4))
+* **android:** adb-switchable log level and cast payload trace ([541f68c](https://github.com/Lolig4/castunion/commit/541f68c0655cdf62d638c8d138967c5f109d4bd0))
+* **android:** Compose Material 3 receiver UI ([967492f](https://github.com/Lolig4/castunion/commit/967492fc8c0771b3110eb7d05c0a15dcd88a4020))
+* **android:** native Media3 player ([99594e6](https://github.com/Lolig4/castunion/commit/99594e68c16b36b5b26b9b46b332e61bb45aa17d))
+* **android:** new logo, TV banner with wordmark, adaptive icon ([8969e4b](https://github.com/Lolig4/castunion/commit/8969e4bd5f48b58c7c50764d37bfc9e9b9f5a15f))
+* **apps:** add the Default Media Receiver ([8277a18](https://github.com/Lolig4/castunion/commit/8277a18392cffee8dcae01b1131f2b116fb0a25b))
+* **cast-auth:** vendor castaway Google Cast device-auth ([6904aa7](https://github.com/Lolig4/castunion/commit/6904aa7f352b44c38e167a3beaef61839123be5c))
+* **mirroring:** play AAC audio from Android phones ([33e3f04](https://github.com/Lolig4/castunion/commit/33e3f0493ee80854e3a19e622c3a0f43d1d8a0f1))
+* **mirroring:** receive Android and Chrome screen casts ([0e2c809](https://github.com/Lolig4/castunion/commit/0e2c8098b547ef3b5f837e12aa123488c524f1ec))
+* name receivers CastUnion ([64e9931](https://github.com/Lolig4/castunion/commit/64e9931bb37feb673cf57ca28a2998d41ff4bc1a))
+* **tools:** emit vibecast certs.json from cast-replay's carved CKS table ([1a6c851](https://github.com/Lolig4/castunion/commit/1a6c85125dd72e2001f1021bdc7bdaa69ac7cf18))
+* **youtube:** link phones with a TV code ([6bdf5f5](https://github.com/Lolig4/castunion/commit/6bdf5f579c141a4a5e9714f9cb31fd4c1636d7c1))
+* **youtube:** name TV-code links CastUnion Code ([e7ee7a7](https://github.com/Lolig4/castunion/commit/e7ee7a73400f44b89374dc39abfd36f6cbff9103))
+* **youtube:** reopen YouTube on start for linked phones ([d229fd4](https://github.com/Lolig4/castunion/commit/d229fd453700914d9408fe560907baa495ad332d))
+
+
+### Bug Fixes
+
+* clear clippy -D warnings (pinned ring provider, dead test accessor) ([c2b12d1](https://github.com/Lolig4/castunion/commit/c2b12d1d0fa2a9b956015fcff5e5a62d4f5bf819))
+* **core:** hide idle background apps from senders ([e915e91](https://github.com/Lolig4/castunion/commit/e915e91b1c8824c3118f0f6351aa92f331754134))
+* **core:** keep parallel sender connections, forward device volume, stop on failed load ([99480d5](https://github.com/Lolig4/castunion/commit/99480d53dd2ae86328d0de8c24edf4ef80c466fe))
+* **mirroring:** end the stream when the sender disconnects ([7810ba6](https://github.com/Lolig4/castunion/commit/7810ba699a4a94545bdcfc9ab99429c3d7c44730))
+* **mirroring:** keep late sound whole and leave the player at once ([619f9d9](https://github.com/Lolig4/castunion/commit/619f9d9cd9e17a57b533059d2a5232a90ef82966))
+* report the device type as CastUnion ([6bf8a2f](https://github.com/Lolig4/castunion/commit/6bf8a2f5a0a754145ee4ece9a4e066825d9334d5))
+* **tls:** accept Android senders by not offering P-384 ([bc0d809](https://github.com/Lolig4/castunion/commit/bc0d809b7e1518e91161a7ad9b59563125f9668e))
+* **youtube:** use numeric AdaptationSet ids so ExoPlayer accepts the manifest ([e869461](https://github.com/Lolig4/castunion/commit/e869461cb71d747825286c2185a612e19a769cf1))
+
+
+### Documentation
+
+* architecture, upstream tracking, attribution, README ([a71ff9a](https://github.com/Lolig4/castunion/commit/a71ff9a7f1378406624dc15c69220e9c8945685e))
+* **cast-auth:** reproducible AirReceiver carve + certs.json recipe ([876ce05](https://github.com/Lolig4/castunion/commit/876ce056956c841d04ef44c0e3b1803c73d8bc30))
+
+
+### Miscellaneous
+
+* rebrand to CastUnion for release (app id io.github.lolig4.castunion, castunion binary, pipeline, android lint) ([c07f1c3](https://github.com/Lolig4/castunion/commit/c07f1c3fc5137136c7c2a139cf62b6dc680b08c1))
+* rename everything to castunion and start versioning at 0.1.0 ([dc0cbe4](https://github.com/Lolig4/castunion/commit/dc0cbe41dcf0045f8b3e9db90c35c03db9ec925e))
+
 ## [Unreleased] — CastUnion
 
 CastUnion split off from [vibecast](https://github.com/emilsvennesson/vibecast)
