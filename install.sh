@@ -15,7 +15,6 @@ main() {
     have tar || fail "tar is missing"
     case "$(uname -s)-$(uname -m)" in
         Linux-x86_64) file=castunion-linux-x86_64.tar.gz ;;
-        Linux-aarch64) file=castunion-linux-aarch64.tar.gz ;;
         Darwin-arm64) file=castunion-macos-aarch64.tar.gz ;;
         MINGW* | MSYS* | CYGWIN*) fail "on Windows, download and run $FROM/castunion-install-windows-x86_64.exe" ;;
         *) fail "there is no ready-made castunion for $(uname -s) on $(uname -m): build it yourself, see README.md" ;;

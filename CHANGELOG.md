@@ -11,7 +11,7 @@ LeanCast/Hearth/FCast. Entries below are vibecast's history up to the split.
 ## 0.1.0
 
 First CastUnion release: one universal Cast/AirPlay/mirroring receiver for
-Android (phone/tablet/TV/Fire TV), Linux (x86_64/aarch64), Windows and macOS.
+Android (phone/tablet/TV/Fire TV), Linux (x86_64), Windows and macOS.
 
 - Native CastV2 receiver with per-player devices, mDNS + eureka discovery, and
   the embedded player bridge (from vibecast).
@@ -21,8 +21,6 @@ Android (phone/tablet/TV/Fire TV), Linux (x86_64/aarch64), Windows and macOS.
   TV4 Play, Viaplay, DAZN) and a Kodi add-on.
 - Packaging + releases via `cargo xtask` / `packages.yml`: `.deb`/`.rpm`/Arch,
   a Windows installer, a macOS `.pkg`, and a signed Android APK.
-
-Historic entries below are vibecast's, up to the split.
 
 ## [0.2.2](https://github.com/emilsvennesson/vibecast/compare/v0.2.1...v0.2.2) (2026-12-05)
 

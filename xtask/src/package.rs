@@ -73,6 +73,11 @@ pub const DISTROS: [Distro; 3] = [
             cargo xtask debian-changelog > debian/changelog
             dpkg-buildpackage -us -uc -b
             cp ../castunion_$VER-*.deb /out/castunion-linux-$(uname -m).deb
+            # the same program without a package, for install.sh
+            mkdir -p /tmp/p/castunion
+            cp debian/castunion/usr/bin/castunion LICENSE NOTICE docs/ATTRIBUTION.md README.md /tmp/p/castunion/
+            cp crates/castunion-playfair/LICENSE /tmp/p/castunion/LICENSE.GPL-3.0
+            tar -C /tmp/p -czf /out/castunion-linux-$(uname -m).tar.gz castunion
             apt-get update -qq
             apt-get install -y -qq --no-install-recommends /out/castunion-linux-$(uname -m).deb >/dev/null"#,
     },

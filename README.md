@@ -42,7 +42,7 @@ the Kodi add-on come along with the vibecast backbone.
 | Platform | Status |
 |---|---|
 | **Android** (phone, tablet, TV, Fire TV) | APK; receiver runs as a foreground service, UI via the UniFFI facade |
-| **Linux** (x86_64, aarch64) | `castunion` desktop binary (release tarballs) |
+| **Linux** (x86_64) | `castunion` desktop binary (release tarballs) |
 | **Windows** | installer (`castunion-install-windows-x86_64.exe`) + zip |
 | **macOS** (Apple Silicon) | `.pkg` + tarball |
 
@@ -52,7 +52,7 @@ Take a package from the **[newest release](https://github.com/Lolig4/castunion/r
 or install for your user without root/admin:
 
 ```bash
-# Linux (x86_64/aarch64) and macOS (Apple Silicon) — into ~/.local/bin
+# Linux (x86_64) and macOS (Apple Silicon) — into ~/.local/bin
 curl -fsSL https://raw.githubusercontent.com/Lolig4/castunion/main/install.sh | sh
 ```
 

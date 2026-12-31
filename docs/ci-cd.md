@@ -56,7 +56,7 @@ stops before it publishes anything.
 
 ### Published artifacts
 
-- Linux: `castunion-linux-{x86_64,aarch64}.{deb,rpm,pkg.tar.zst,tar.gz}`
+- Linux: `castunion-linux-x86_64.{deb,rpm,pkg.tar.zst,tar.gz}`
 - Windows: `castunion-install-windows-x86_64.exe`, `castunion-windows-x86_64.zip`
 - macOS (Apple Silicon): `castunion-macos-aarch64.{pkg,tar.gz}`
 - Android: `castunion-android.apk` (release-signed)
