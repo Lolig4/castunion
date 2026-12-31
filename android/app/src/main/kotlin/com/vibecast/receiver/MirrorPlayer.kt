@@ -38,8 +38,10 @@ class MirrorPlayer(
     MirrorConnection.Listener {
     private val main = Handler(Looper.getMainLooper())
     private val connection = MirrorConnection(url, this)
+    private val delay = MirrorDelay()
     private val video =
         MirrorVideo(
+            delay = delay,
             requestKeyFrame = connection::requestKeyFrame,
             onSize = { width, height -> main.post { onVideoSize(width, height) } },
             onFirstFrame = { main.post(::onFirstFrame) },
@@ -189,7 +191,7 @@ class MirrorPlayer(
     override fun onAudioFormat(format: MirrorAudioFormat) {
         Log.i(TAG, "audio ${format.codec}, ${format.sampleRate} Hz, ${format.channels} channels")
         audio?.release()
-        val replacement = MirrorAudio(format)
+        val replacement = MirrorAudio(format, delay)
         audio = replacement
         replacement.setVolume(volumeLevel)
         replacement.start()

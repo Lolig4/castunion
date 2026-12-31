@@ -95,7 +95,7 @@ class PlayerActivity :
         Runnable {
             val state = controller()?.currentState()
             if (state == null || state == CastPlayerState.IDLE) {
-                finish()
+                close()
             }
         }
 
@@ -143,7 +143,8 @@ class PlayerActivity :
 
     override fun onStop() {
         controller()?.let {
-            it.activityVisible = false
+            // When finishing, a new player may be visible already.
+            if (!isFinishing) it.activityVisible = false
             it.removeUiListener(this)
         }
         flushPendingSeekNow()
@@ -151,6 +152,12 @@ class PlayerActivity :
         ui.removeCallbacks(tickProgress)
         playerView.player = null
         super.onStop()
+    }
+
+    /** Leaves at once; playback that starts meanwhile opens a new player. */
+    private fun close() {
+        controller()?.activityVisible = false
+        finish()
     }
 
     override fun onDestroy() {
@@ -180,11 +187,11 @@ class PlayerActivity :
         }
     }
 
-    override fun onSessionEnded() {
+    override fun onSessionEnded(mirrored: Boolean) {
         runOnUiThread {
             if (!isFinishing && !isDestroyed) {
                 cancelPendingSeek()
-                scheduleIdleFinish()
+                if (mirrored) close() else scheduleIdleFinish()
             }
         }
     }
@@ -332,7 +339,7 @@ class PlayerActivity :
             backArmUntilMs = 0L
             cancelPendingSeek()
             ctrl.stopFromUser()
-            finish()
+            close()
             return
         }
         backArmUntilMs = now + BACK_CONFIRM_MS

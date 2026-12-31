@@ -18,10 +18,12 @@ import kotlin.math.abs
  *
  * The output device runs on its own clock, so the difference between when a sample
  * will be heard and when it is due is measured all the time. Once it is noticeable,
- * silence is inserted or audio skipped.
+ * silence is inserted or audio skipped. Skipping cannot help if the sound arrives
+ * too late in the first place; then everything is delayed instead.
  */
 class MirrorAudio(
     private val format: MirrorAudioFormat,
+    private val delay: MirrorDelay,
 ) {
     private val queue = ArrayBlockingQueue<MirrorFrame>(QUEUE_FRAMES)
 
@@ -44,6 +46,7 @@ class MirrorAudio(
     private var measured = 0
     private var corrections = 0
     private var bytesToSkip = 0
+    private var skipsInVain = 0
 
     fun start() {
         if (running) return
@@ -133,25 +136,37 @@ class MirrorAudio(
     ) {
         // Skipping is one step; measuring in the middle of it would skip twice.
         if (bytesToSkip > 0) measured = 0
-        val drift = (dueNs - nextSampleHeardAt(output)).toDouble()
+        val drift = (dueNs + delay.ns - nextSampleHeardAt(output)).toDouble()
         driftNs = if (measured == 0) drift else driftNs + (drift - driftNs) / SMOOTHING
         measured++
         // The first estimate is rough, but far better than starting unaligned.
         val settled = bytesToSkip == 0 && (framesWritten == 0L || measured >= SMOOTHING)
-        if (settled && abs(driftNs) > MAX_DRIFT_NS) {
-            corrections++
-            measured = 0
-            Log.d(TAG, "audio off by ${(driftNs / NS_PER_MS).toInt()} ms; realigning")
-            if (driftNs > 0) {
-                writeSilence(output, driftNs.toLong().coerceAtMost(NS_PER_S))
-            } else {
-                bytesToSkip = (-driftNs / NS_PER_S * sampleRate).toInt() * frameBytes
-            }
+        if (settled) {
+            if (abs(driftNs) > MAX_DRIFT_NS) realign(output) else skipsInVain = 0
         }
         val skipped = minOf(bytesToSkip, pcm.remaining())
         bytesToSkip -= skipped
         pcm.position(pcm.position() + skipped)
         if (pcm.hasRemaining()) write(output, pcm)
+    }
+
+    private fun realign(output: AudioTrack) {
+        measured = 0
+        val offMs = (driftNs / NS_PER_MS).toInt()
+        if (driftNs < 0 && skipsInVain >= MAX_SKIPS) {
+            if (delay.extend((-driftNs + LATE_MARGIN_NS).toLong())) {
+                Log.i(TAG, "audio arrives ${-offMs} ms late; playing ${delay.ns / NS_PER_MS.toLong()} ms later")
+            }
+            return
+        }
+        corrections++
+        Log.d(TAG, "audio off by $offMs ms; realigning")
+        if (driftNs > 0) {
+            writeSilence(output, driftNs.toLong().coerceAtMost(NS_PER_S))
+        } else {
+            bytesToSkip = (-driftNs / NS_PER_S * sampleRate).toInt() * frameBytes
+            skipsInVain++
+        }
     }
 
     /** When the next sample written will leave the speaker. */
@@ -280,6 +295,10 @@ class MirrorAudio(
         const val CODEC_WAIT_US = 10_000L
         const val SMOOTHING = 16
         const val MAX_DRIFT_NS = 40_000_000.0
+
+        // The device reports its latency wrongly at first, so one skip proves nothing.
+        const val MAX_SKIPS = 3
+        const val LATE_MARGIN_NS = 20_000_000.0
         const val DEFAULT_LATENCY_NS = 120_000_000L
         const val OPUS_HEADER_SIZE = 19
         const val OPUS_PREROLL_NS = 80_000_000L

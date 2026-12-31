@@ -39,7 +39,8 @@ interface PlaybackUiListener {
         muted: Boolean,
     )
 
-    fun onSessionEnded()
+    /** With [mirrored] a screen was shown, so nothing is left to see. */
+    fun onSessionEnded(mirrored: Boolean)
 }
 
 /**
@@ -325,8 +326,9 @@ class ExoPlayerController(
 
     private fun handleStopOnMain(sessionId: String) {
         if (sessionId != activeSessionId) return
+        val mirrored = player is MirrorPlayer
         stopPlaybackOnMain(sessionId, CastIdleReason.CANCELLED)
-        notifySessionEnded()
+        notifySessionEnded(mirrored)
     }
 
     private fun handleVolumeOnMain(command: PlayerCommand.Volume) {
@@ -521,8 +523,8 @@ class ExoPlayerController(
         }
     }
 
-    private fun notifySessionEnded() {
-        uiListeners.forEach { it.onSessionEnded() }
+    private fun notifySessionEnded(mirrored: Boolean = false) {
+        uiListeners.forEach { it.onSessionEnded(mirrored) }
     }
 
     private fun startStateTicker() {

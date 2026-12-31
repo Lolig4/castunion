@@ -31,7 +31,7 @@ const MAX_PLAYOUT_DELAY_MS: u32 = 200;
 const SENDER_TIMEOUT: Duration = Duration::from_secs(10);
 /// Phones end mirroring by just closing the Cast connection. Silence right after that
 /// is the end; a stream that carries on has only lost its control connection.
-const LEFT_TIMEOUT: Duration = Duration::from_secs(1);
+const LEFT_TIMEOUT: Duration = Duration::from_millis(300);
 const LEFT_WINDOW: Duration = Duration::from_secs(3);
 const NTP_EPOCH_OFFSET_SECS: u64 = 2_208_988_800;
 

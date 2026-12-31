@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit
  */
 @OptIn(UnstableApi::class)
 class MirrorVideo(
+    private val delay: MirrorDelay,
     private val requestKeyFrame: () -> Unit,
     private val onSize: (Int, Int) -> Unit,
     private val onFirstFrame: () -> Unit,
@@ -178,7 +179,7 @@ class MirrorVideo(
                 info: MediaCodec.BufferInfo,
             ) {
                 if (codec !== this@MirrorVideo.codec) return
-                val dueNs = info.presentationTimeUs * NS_PER_US
+                val dueNs = info.presentationTimeUs * NS_PER_US + delay.ns
                 val leadMs = (dueNs - System.nanoTime()) / NS_PER_MS - RELEASE_AHEAD_MS
                 handler.postDelayed({ show(codec, index, dueNs) }, leadMs.coerceIn(0, MAX_HOLD_MS))
             }
@@ -271,7 +272,7 @@ class MirrorVideo(
 
         // The display needs a frame shortly before it is due, not at that moment.
         const val RELEASE_AHEAD_MS = 25L
-        const val MAX_HOLD_MS = 500L
+        const val MAX_HOLD_MS = 1_000L
         const val LATE_NS = 50_000_000L
         const val NS_PER_US = 1_000L
         const val NS_PER_MS = 1_000_000L
