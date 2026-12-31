@@ -24,7 +24,8 @@ pub struct Distro {
     script: &'static str,
 }
 
-/// After installing: castunion starts and prints its version.
+/// After installing: castunion starts and prints its version, and its license is there.  The
+/// images of Arch and Fedora leave out documentation, so their scripts turn that off first.
 const SMOKE: &str = r#"
             castunion --version
             test -f /usr/share/doc/castunion/LICENSE"#;
@@ -48,6 +49,7 @@ pub const DISTROS: [Distro; 3] = [
             chown -R b /home/b/pkg /cache
             su b -c "cd ~/pkg && CASTUNION_CERTS_FILE=${CASTUNION_CERTS_FILE:-} makepkg -s --noconfirm"
             cp /home/b/pkg/castunion-$VER-*.pkg.tar.zst /out/castunion-linux-$(uname -m).pkg.tar.zst
+            sed -i 's# usr/share/doc/\*##' /etc/pacman.conf
             pacman -U --noconfirm /out/castunion-linux-$(uname -m).pkg.tar.zst >/dev/null"#,
     },
     Distro {
@@ -85,7 +87,7 @@ pub const DISTROS: [Distro; 3] = [
         script: r#"
             rpmbuild -bb -D "ver $VER" -D "_sourcedir /out" -D "_rpmdir /rpms" /src/packaging/fedora/castunion.spec
             cp /rpms/*/castunion-$VER-*.rpm /out/castunion-linux-$(uname -m).rpm
-            dnf -y -q --setopt=install_weak_deps=False install /out/castunion-linux-$(uname -m).rpm >/dev/null"#,
+            dnf -y -q --setopt=install_weak_deps=False --setopt=tsflags= install /out/castunion-linux-$(uname -m).rpm >/dev/null"#,
     },
 ];
 
