@@ -120,7 +120,7 @@ clap = { version = "4", features = ["derive"] }
 toml = "1.1"
 
 # FFI bindings (castunion-ffi): Kotlin/Swift/... from one Rust facade
-uniffi = "0.32"
+uniffi = "0.33"
 
 # Android tracing sink (castunion-ffi, target_os = "android" only)
 tracing-logcat = "0.1"
