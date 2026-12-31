@@ -130,7 +130,7 @@ proptest = "1"
 rcgen = "0.14"
 tower = "0.5"
 tempfile = "3"
-hex-literal = "0.4"
+hex-literal = "1.1"
 
 # cast-replay / crypto-cast-auth (vendored from castaway, see docs/CAST-AUTH.md):
 # re-issuing the peer certificate per window (PKCS#1 v1.5 over SHA-256/SHA-1) using
