@@ -18,6 +18,7 @@ fairplay = ["castunion-receiver/fairplay"]
 mdns = ["castunion-receiver/mdns"]
 
 [dependencies]
+castunion-bundled-certs = { workspace = true }
 castunion-cast = { path = "../castunion-cast" }
 castunion-security = { path = "../castunion-security" }
 castunion-discovery = { path = "../castunion-discovery" }

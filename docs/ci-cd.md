@@ -78,12 +78,18 @@ when the images are older than 30 days.
 | `ANDROID_KEYSTORE_PASSWORD` | android (tags) | keystore password |
 | `ANDROID_KEY_ALIAS` | android (tags) | signing key alias |
 | `ANDROID_KEY_PASSWORD` | android (tags) | key password |
+| `CERTS_JSON_PASSPHRASE` | android/linux/windows/macos | decrypts `packaging/certs.json.gz.enc` so the bundled manifest is baked into artifacts |
 | `GITHUB_TOKEN` | linux/release | automatic; GHCR build-image push + release upload |
 
 The Android keystore is stable across releases — losing it blocks future signed
-upgrades. Keep the `.jks` + passwords somewhere safe. No device-auth credential
-(`certs.json`) is built into any artifact; it stays out-of-band (see
-`docs/CAST-AUTH.md`).
+upgrades. Keep the `.jks` + passwords somewhere safe.
+
+Every build job decrypts `packaging/certs.json.gz.enc` with
+`CERTS_JSON_PASSPHRASE` and bakes the device-auth manifest (`certs.json`) into
+the artifact via `castunion-bundled-certs`, so a downloaded release works out of
+the box; the receiver still prefers an operator-provided `certs.json` when one
+exists (see `docs/CAST-AUTH.md`). Without the passphrase (e.g. the `check` job
+or a fork without the secret) nothing is embedded and the build is unchanged.
 
 ## Running the equivalent checks locally
 

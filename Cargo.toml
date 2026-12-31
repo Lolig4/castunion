@@ -39,6 +39,7 @@ members = [
     "crates/cast-replay",
     "crates/cast-registry",
     "crates/cast-certs-from-carve",
+    "crates/castunion-bundled-certs",
     "crates/castunion-installer",
     "xtask",
 ]
@@ -59,6 +60,7 @@ castaway-paths = { path = "crates/castaway-paths" }
 crypto-cast-auth = { path = "crates/crypto-cast-auth" }
 cast-replay = { path = "crates/cast-replay" }
 cast-registry = { path = "crates/cast-registry" }
+castunion-bundled-certs = { path = "crates/castunion-bundled-certs" }
 
 # Async runtime
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "macros", "time"] }

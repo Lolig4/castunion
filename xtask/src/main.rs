@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 mod android;
+mod certs;
 mod images;
 mod install;
 mod native;
@@ -28,6 +29,7 @@ cargo xtask <command>
                                      (Fedora, Debian, Arch and distributions based on them)
   check-version [VERSION]            the tag fits the version in Cargo.toml; reminds of old build images
   update-images                      renew the compilers and libraries of the Linux package builds
+  certs [OUT]                        decrypt the bundled certs.json (needs CASTUNION_CERTS_PASSPHRASE)
   install --destdir DIR [--prefix P] build castunion and lay it out there (used by the packages)
   debian-changelog                   debian/changelog for this version (used by the Debian package)
 
@@ -40,13 +42,14 @@ fn main() -> ExitCode {
         None => ("help", &[][..]),
     };
     let done = match cmd {
-        "package" => package::run(rest),
+        "certs" => certs::run(rest),
+        "package" => prepare_certs().and_then(|()| package::run(rest)),
         "check-version" => version::check(rest.first().map(String::as_str)).and_then(|v| {
             println!("version {v}");
             images::remind()
         }),
         "update-images" => images::update(),
-        "install" => install::run(rest),
+        "install" => prepare_certs().and_then(|()| install::run(rest)),
         "debian-changelog" => {
             version::current().map(|v| print!("{}", package::debian_changelog(&v)))
         }
@@ -74,6 +77,16 @@ pub fn root() -> PathBuf {
             || Path::new(env!("CARGO_MANIFEST_DIR")).join(".."),
             Path::to_path_buf,
         )
+}
+
+/// Decrypt the bundled certs.json (when a passphrase is available) and point the build at it
+/// via `CASTUNION_CERTS_FILE`, so `castunion-bundled-certs` embeds it. A no-op on a plain
+/// developer build with no passphrase set.
+fn prepare_certs() -> Result {
+    if let Some(path) = certs::prepare(&root())? {
+        std::env::set_var("CASTUNION_CERTS_FILE", path);
+    }
+    Ok(())
 }
 
 /// Run a command and fail unless it succeeds.

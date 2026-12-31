@@ -785,6 +785,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "castunion-bundled-certs"
+version = "0.1.0"
+
+[[package]]
 name = "castunion-cast"
 version = "0.1.0"
 dependencies = [
@@ -917,6 +921,7 @@ dependencies = [
  "castunion-apps-viaplay",
  "castunion-apps-youtube",
  "castunion-bridge",
+ "castunion-bundled-certs",
  "castunion-cast",
  "castunion-core",
  "castunion-discovery",

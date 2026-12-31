@@ -32,10 +32,14 @@ cd android
 ./gradlew :app:assembleDebug lintDebug ktlintCheck detekt   # APK + lint
 ```
 
-## Install and provision certificates
+## Certificates
 
-`certs.json` is never bundled in the APK. Copy it into the app's private
-storage over adb (requires a debug build):
+A **release** APK carries the device-auth manifest (`certs.json`) baked into the
+native library (see [Certificates](../README.md#certificates)); the receiver
+writes it into the app's private storage on first start, so there is nothing to
+provision. A **debug** build (e.g. the one this section's commands install)
+embeds nothing, so push a manifest into private storage over adb — an
+operator-pushed file always takes precedence over the bundled one:
 
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk

@@ -271,6 +271,24 @@ pub async fn run(
     let installation_id = load_or_create_installation_id(&data_dir)?;
 
     // --- certificates (shared across every per-player receiver) ---
+    // A release build may carry a bundled manifest (castunion-bundled-certs). If the operator
+    // has not provided their own, materialize the bundled one into the data dir so the receiver
+    // works out of the box; an existing file always wins, so operators can override it.
+    if !certs_path.exists() {
+        if let Some(bytes) = castunion_bundled_certs::bundled() {
+            if let Some(parent) = certs_path.parent() {
+                std::fs::create_dir_all(parent).map_err(|source| PlatformError::StateWrite {
+                    path: parent.to_path_buf(),
+                    source,
+                })?;
+            }
+            std::fs::write(&certs_path, bytes).map_err(|source| PlatformError::StateWrite {
+                path: certs_path.clone(),
+                source,
+            })?;
+            tracing::info!(path = %certs_path.display(), "wrote bundled certificate manifest");
+        }
+    }
     let store = CertificateStore::from_manifest_path(&certs_path)?;
     let bundle = store.active_bundle().clone();
     let resolver = CertResolver::new(&bundle)?;

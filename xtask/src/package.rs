@@ -46,7 +46,7 @@ pub const DISTROS: [Distro; 3] = [
             cp /src/packaging/arch/PKGBUILD /out/castunion-$VER.tar.gz /home/b/pkg/
             sed -i "s/^pkgver=.*/pkgver=$VER/" /home/b/pkg/PKGBUILD
             chown -R b /home/b/pkg /cache
-            su b -c "cd ~/pkg && makepkg -s --noconfirm"
+            su b -c "cd ~/pkg && CASTUNION_CERTS_FILE=${CASTUNION_CERTS_FILE:-} makepkg -s --noconfirm"
             cp /home/b/pkg/castunion-$VER-*.pkg.tar.zst /out/castunion-linux-$(uname -m).pkg.tar.zst
             pacman -U --noconfirm /out/castunion-linux-$(uname -m).pkg.tar.zst >/dev/null"#,
     },
@@ -306,6 +306,15 @@ fn container(rt: &str, d: &Distro, root: &Path, dist: &Path, ver: &str) -> Resul
             "-v",
             &format!("{}:/src:ro", root.display()),
         ]);
+        // When the bundled certs.json has been decrypted on the host, mount it in and point the
+        // in-container build at it (world-readable, so an unprivileged build user can read it).
+        if let Some(f) = std::env::var_os("CASTUNION_CERTS_FILE") {
+            let p = Path::new(&f);
+            if p.is_file() {
+                c.args(["-e", "CASTUNION_CERTS_FILE=/certs.json", "-v"])
+                    .arg(format!("{}:/certs.json:ro", p.display()));
+            }
+        }
         c
     };
     let image = prepared(rt, d, root, || {

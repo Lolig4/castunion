@@ -235,8 +235,19 @@ Dependency auto-updates (Dependabot) are **off** for now.
   paths, regressions. Do not write tests that assert log output or that a specific
   private helper was called.
 - **Certificate material is gitignored.** Never commit `*.pem`, `*.key`, `certs/`,
-  or harvested device-auth bundles. The `scripts/` directory (capture/credential
-  dev tooling) is gitignored and untracked — keep it that way.
+  or a *plaintext* `certs.json`. The one committed exception is
+  `packaging/certs.json.gz.enc` — the bundled manifest, gzip-compressed and
+  AES-256-encrypted (`openssl enc -aes-256-cbc -pbkdf2`); the passphrase lives
+  only in the `CERTS_JSON_PASSPHRASE` CI secret, never in the repo. The
+  `scripts/` directory (capture/credential dev tooling) is gitignored and
+  untracked — keep it that way.
+- **Bundled certs are opt-in at build time.** `castunion-bundled-certs` embeds a
+  manifest only when `CASTUNION_CERTS_FILE` points at one; a plain `cargo build`
+  embeds nothing. `cargo xtask {install,package}` decrypt
+  `packaging/certs.json.gz.enc` (given `CASTUNION_CERTS_PASSPHRASE`) and set that
+  env for the build, so release artifacts carry the manifest and work out of the
+  box. At runtime the receiver writes the embedded manifest into the data dir
+  only when no operator-provided `certs.json` exists (an existing file wins).
 
 ## Conventions
 

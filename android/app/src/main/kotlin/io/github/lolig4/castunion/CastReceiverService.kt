@@ -112,15 +112,10 @@ class CastReceiverService :
             cancelRetry()
             return
         }
+        // The path need not exist yet: a release build carries a bundled manifest the
+        // receiver writes here on start. If none is embedded and none was pushed, start()
+        // below fails and the catch schedules a retry with the receiver's own message.
         val certs = Provisioning.certsPath(this)
-        if (certs == null) {
-            scheduleRetry(
-                CERT_RETRY_MS,
-                ReceiverLifecycle.ERROR,
-                "certs.json not provisioned; push it via adb (see README)",
-            )
-            return
-        }
         val settings = Settings(this)
         val lanIp = localIpAddress()
         val config =
@@ -428,10 +423,7 @@ class CastReceiverService :
         private const val CHANNEL_ID = "castunion_receiver"
         private const val NOTIFICATION_ID = 1
 
-        // Waiting for certificates pushed via adb: poll slowly.
-        private const val CERT_RETRY_MS = 30_000L
-
-        // Other start failures (e.g. port in use): 5s, 10s, 20s, 40s, then 60s.
+        // Start failures (e.g. port in use, certs not provisioned): 5s, 10s, 20s, 40s, then 60s.
         private const val RETRY_BASE_MS = 5_000L
         private const val RETRY_MAX_MS = 60_000L
 

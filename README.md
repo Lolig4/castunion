@@ -82,13 +82,18 @@ signatures captured from other products. Consequently:
 - **Out of the box** only clients that skip the auth step can cast — VLC,
   `pychromecast`, and similar. CastUnion is a fully working receiver for those.
 - **Stock phone apps (YouTube, Google Home) and Chrome require credentials.**
-  To use them you must supply device-auth material yourself, either
-  1. a `certs.json` manifest harvested from a real device / AirReceiver, placed
-     in the app data directory (the vibecast path, already supported), or
-  2. material produced by castaway's carve tooling from pinned installers
+  Official release artifacts (the APK, the packages, the installers) bake in a
+  `certs.json` manifest, so they cast to those apps out of the box. To build it
+  yourself, or to override the bundled one, supply device-auth material either
+  1. as a `certs.json` manifest harvested from a real device / AirReceiver,
+     placed in the app data directory (the vibecast path; an existing file wins
+     over the bundled one), or
+  2. produced by castaway's carve tooling from pinned installers
      (the cast-auth path).
-- No certificate material is bundled with this repository, and none of it is
-  guaranteed to keep working: Google can revoke a replayed identity at any time.
+- The repository holds only an AES-encrypted blob (`packaging/certs.json.gz.enc`),
+  never plaintext; the build decrypts it with the `CERTS_JSON_PASSPHRASE` CI
+  secret. No replayed identity is guaranteed to keep working: Google can revoke
+  one at any time.
 
 Nothing here bypasses Google's check — the credentials do the work, and you
 supply them.

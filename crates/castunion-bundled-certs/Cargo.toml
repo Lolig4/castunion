@@ -1,0 +1,12 @@
+[package]
+name = "castunion-bundled-certs"
+description = "Optional build-time-embedded Cast device-auth manifest (certs.json). Empty unless CASTUNION_CERTS_FILE is set at build."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

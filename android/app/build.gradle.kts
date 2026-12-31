@@ -62,6 +62,12 @@ fun Exec.applyCargoEnvironment() {
             .asFile.absolutePath,
     )
     environment("PATH", "${cargoBinDir.absolutePath}${File.pathSeparator}${System.getenv("PATH")}")
+    // The bundled Cast manifest to embed into castunion-ffi (castunion-bundled-certs). Passed as
+    // a -P property by `cargo xtask package android` so it reaches cargo even through a reused
+    // Gradle daemon (whose captured env would be stale); falls back to the env for a direct build.
+    (findProperty("castunionCertsFile") as String? ?: System.getenv("CASTUNION_CERTS_FILE"))
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { environment("CASTUNION_CERTS_FILE", it) }
 }
 
 val cargoBuildAndroid =

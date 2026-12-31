@@ -6,9 +6,12 @@ import java.io.File
 /**
  * Certificate provisioning.
  *
- * The harvested device-auth manifest (`certs.json`) is **never** bundled in the
- * APK — it is provisioned out-of-band into the app's private files dir. During
- * development, push it in with:
+ * A release APK carries a device-auth manifest (`certs.json`) baked into the
+ * native library (`castunion-bundled-certs`); on first start the receiver
+ * writes it into the app's private files dir, so the app works out of the box.
+ *
+ * An operator can still override it by pushing their own manifest — an existing
+ * file always wins over the bundled one:
  *
  * ```sh
  * adb exec-out run-as io.github.lolig4.castunion \
@@ -18,9 +21,10 @@ import java.io.File
 object Provisioning {
     private const val CERTS_FILE = "certs.json"
 
-    /** Absolute path to `certs.json` in the files dir, or null if not present. */
-    fun certsPath(context: Context): String? {
-        val file = File(context.filesDir, CERTS_FILE)
-        return if (file.exists() && file.length() > 0) file.absolutePath else null
-    }
+    /**
+     * Absolute path to `certs.json` in the files dir. The file need not exist
+     * yet: the receiver materializes a bundled manifest here on start when one
+     * is embedded, and an operator-pushed file takes precedence.
+     */
+    fun certsPath(context: Context): String = File(context.filesDir, CERTS_FILE).absolutePath
 }
