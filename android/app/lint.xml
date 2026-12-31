@@ -9,4 +9,11 @@
     <issue id="NewApi">
         <ignore regexp="generated/uniffi" />
     </issue>
+    <!--
+      The TV launcher banner is a one-off wordmark the launcher draws once; its long
+      vector path is not a render-hot-path concern. Scoped to that single asset.
+    -->
+    <issue id="VectorPath">
+        <ignore path="src/main/res/drawable/app_banner.xml" />
+    </issue>
 </lint>

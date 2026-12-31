@@ -74,7 +74,7 @@ shared player bridge's `/player` WebSocket and **registers** its identity + a
 `PlayerCapabilities` (platform, DRM systems + security level, codecs, max
 resolution, HDR, HDCP). The orchestrator (`vibecast-platform::manager`) then
 spins up a *dedicated* Cast receiver for that player — its own friendly name
-(`<reported name> [vibecast]`), stable installation-scoped device id, and
+(`<reported name> [CastUnion]`), stable installation-scoped device id, and
 dynamically-assigned CastV2/eureka ports — so senders see one distinct Chromecast per player,
 advertising that player's real capabilities. The receiver is torn down when the
 player disconnects (ephemeral). All per-player receivers share one harvested
@@ -92,7 +92,7 @@ app-specific settings branches outside the owning app crate.
 
 The compose/orchestration logic — assemble certs + shared bridge + the
 per-player orchestrator, then start/observe/stop — lives in `vibecast-platform`,
-shared by two platform bindings: `vibecast-cli` (binary name `vibecast`; the
+shared by two platform bindings: `vibecast-cli` (binary name `castunion`; the
 desktop Linux/macOS server, mDNS discovery, TOML config, Ctrl-C lifecycle) and
 `vibecast-ffi` (a `cdylib` + UniFFI facade generating Kotlin/Swift/… bindings
 for native Android/iOS frontends; per-player discovery is delegated to the
@@ -156,7 +156,7 @@ pick it up automatically).
 
 ```sh
 # Build / run the server (players register over the bridge; each becomes a device)
-cargo run -p vibecast-cli                          # binary named `vibecast`
+cargo run -p vibecast-cli                          # binary named `castunion`
 cargo run -p vibecast-cli -- --model "Chromecast"  # override the reported model
 cargo build -p vibecast-cli --release              # release binary
 
@@ -258,7 +258,7 @@ On connect the add-on sends a `register` frame (`{type:"register", playerId,
 name, capabilities}`) as its first message — its name defaults to `Kodi`
 (configurable, plus resolution/codecs/HDR/Widevine level under the add-on's
 **Player** settings; auto-detected by default) — and vibecast advertises it as
-`Kodi [vibecast]`. The embedded browser player (`crates/vibecast-bridge/assets/
+`Kodi [CastUnion]`. The embedded browser player (`crates/vibecast-bridge/assets/
 player.js`) registers the same way.
 
 ## Capture dev tool

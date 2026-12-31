@@ -1,4 +1,4 @@
-package com.vibecast.receiver
+package io.github.lolig4.castunion
 
 import android.os.Build
 import android.os.Bundle
@@ -10,9 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleStartEffect
-import com.vibecast.receiver.ui.DashboardUiState
-import com.vibecast.receiver.ui.HomeScreen
-import com.vibecast.receiver.ui.theme.CastUnionTheme
+import io.github.lolig4.castunion.ui.DashboardUiState
+import io.github.lolig4.castunion.ui.HomeScreen
+import io.github.lolig4.castunion.ui.theme.CastUnionTheme
 import android.provider.Settings as AndroidSettings
 
 /**

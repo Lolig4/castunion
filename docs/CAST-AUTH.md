@@ -118,7 +118,7 @@ is treated like any harvested `certs.json` (**never committed**).
 
    ```sh
    adb push certs.json /data/local/tmp/certs.json
-   adb shell run-as com.vibecast.receiver cp /data/local/tmp/certs.json files/certs.json
+   adb shell run-as io.github.lolig4.castunion cp /data/local/tmp/certs.json files/certs.json
    adb shell rm /data/local/tmp/certs.json
    ```
 

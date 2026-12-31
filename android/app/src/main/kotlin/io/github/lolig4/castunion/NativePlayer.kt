@@ -1,5 +1,6 @@
-package com.vibecast.receiver
+package io.github.lolig4.castunion
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +15,9 @@ import java.util.concurrent.TimeUnit
 
 /** Process-local bridge connecting [PlayerActivity] to the active [ExoPlayerController]. */
 object NativePlayerBridge {
+    // Holds the application context (ExoPlayerController is built with appContext) and
+    // is cleared in NativePlayer.stop(), so this is not an activity/context leak.
+    @SuppressLint("StaticFieldLeak")
     @Volatile
     var controller: ExoPlayerController? = null
 }

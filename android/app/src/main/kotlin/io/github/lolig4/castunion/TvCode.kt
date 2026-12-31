@@ -1,4 +1,4 @@
-package com.vibecast.receiver
+package io.github.lolig4.castunion
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

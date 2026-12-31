@@ -1,4 +1,4 @@
-package com.vibecast.receiver.ui.theme
+package io.github.lolig4.castunion.ui.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color

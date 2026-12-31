@@ -48,7 +48,7 @@ edition = "2021"
 rust-version = "1.87"
 publish = false
 license = "MIT"
-repository = "https://github.com/emilsvennesson/vibecast"
+repository = "https://github.com/Lolig4/castunion"
 
 [workspace.dependencies]
 # Vendored from castaway (MIT, Chaz Schlarp): the Cast device-auth replay

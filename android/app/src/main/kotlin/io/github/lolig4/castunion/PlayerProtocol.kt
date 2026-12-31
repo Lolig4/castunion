@@ -1,4 +1,4 @@
-package com.vibecast.receiver
+package io.github.lolig4.castunion
 
 import org.json.JSONArray
 import org.json.JSONObject

@@ -66,12 +66,12 @@ spurious duplicate release PR re-collecting the whole history
 
 ### Published artifacts
 
-- Linux binaries: `vibecast-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz`,
-  `vibecast-vX.Y.Z-aarch64-unknown-linux-gnu.tar.gz`
-- macOS binary (Apple Silicon): `vibecast-vX.Y.Z-aarch64-apple-darwin.tar.gz`
-- Android: `vibecast-vX.Y.Z.apk` (release-signed)
-- `vibecast-vX.Y.Z-SHA256SUMS.txt`
-- Container image: `ghcr.io/emilsvennesson/vibecast:{X.Y.Z, X.Y, sha-<sha>, latest}`
+- Linux binaries: `castunion-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz`,
+  `castunion-vX.Y.Z-aarch64-unknown-linux-gnu.tar.gz`
+- macOS binary (Apple Silicon): `castunion-vX.Y.Z-aarch64-apple-darwin.tar.gz`
+- Android: `castunion-vX.Y.Z.apk` (release-signed)
+- `castunion-vX.Y.Z-SHA256SUMS.txt`
+- Container image: `ghcr.io/lolig4/castunion:{X.Y.Z, X.Y, sha-<sha>, latest}`
   (multi-arch: `linux/amd64` + `linux/arm64`)
 - SLSA build-provenance attestations for binaries and the image.
 
@@ -110,7 +110,7 @@ Repo settings:
 - Actions → Workflow permissions → **Allow GitHub Actions to create and approve
   pull requests** (so release-please can open its PR).
 - Branch protection on `main`: require the **`ci-success`** check.
-- A **public** tap repo `emilsvennesson/homebrew-vibecast` with a `Formula/`
+- A **public** tap repo `Lolig4/homebrew-castunion` with a `Formula/`
   directory.
 
 Secrets (Settings → Secrets and variables → Actions):
@@ -150,9 +150,9 @@ upgrades. Keep the `.jks` + passwords somewhere safe.
 | Supply chain | `cargo deny check` |
 | Android | `cd android && ./gradlew :app:assembleDebug lintDebug ktlintCheck detekt` |
 | Fix Kotlin style | `cd android && ./gradlew ktlintFormat` |
-| Docker (from source) | `docker build -t vibecast .` |
+| Docker (from source) | `docker build -t castunion .` |
 | Lint workflows | `actionlint` |
-| Release dry-run | `npx release-please@17 release-pr --dry-run --repo-url=emilsvennesson/vibecast --token=$(gh auth token) --config-file=release-please-config.json --manifest-file=.release-please-manifest.json` |
+| Release dry-run | `npx release-please@17 release-pr --dry-run --repo-url=Lolig4/castunion --token=$(gh auth token) --config-file=release-please-config.json --manifest-file=.release-please-manifest.json` |
 
 ## Running the container
 
@@ -160,7 +160,7 @@ upgrades. Keep the `.jks` + passwords somewhere safe.
 # mDNS discovery needs host networking; mount a data dir for config + certs.
 docker run --rm --network host \
   -v "$HOME/.vibecast:/data" \
-  ghcr.io/emilsvennesson/vibecast:latest --data-dir /data
+  ghcr.io/lolig4/castunion:latest --data-dir /data
 ```
 
 ## Retrying / tearing down a failed release
@@ -175,9 +175,9 @@ TAG=v0.1.0
 gh release delete "$TAG" --yes --cleanup-tag   # remove the draft release + tag
 # (optional) drop the version-tagged GHCR image that was pushed before the
 # failure; needs a token with delete:packages scope:
-gh api "/users/emilsvennesson/packages/container/vibecast/versions" \
+gh api "/users/Lolig4/packages/container/castunion/versions" \
   --jq '.[] | select(.metadata.container.tags[]? | test("^'"${TAG#v}"'$|^sha-")) | .id'
-# gh api -X DELETE "/users/emilsvennesson/packages/container/vibecast/versions/<id>"
+# gh api -X DELETE "/users/Lolig4/packages/container/castunion/versions/<id>"
 ```
 
 Then push (or re-run the `release-please` job) so it re-creates the release PR;

@@ -1,4 +1,4 @@
-package com.vibecast.receiver.ui
+package io.github.lolig4.castunion.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -38,8 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vibecast.receiver.R
-import com.vibecast.receiver.ui.theme.CastUnionThemeTokens
+import io.github.lolig4.castunion.R
+import io.github.lolig4.castunion.ui.theme.CastUnionThemeTokens
 
 private const val FOCUS_SCALE = 1.015f
 private const val FOCUS_ANIM_MS = 140
@@ -94,7 +94,7 @@ fun StatusPill(
 
 /**
  * TV- and touch-friendly card with a high-contrast Hearth wine focus ring
- * ([com.vibecast.receiver.ui.theme.WineFocusRing]) and subtle focus lift.
+ * ([io.github.lolig4.castunion.ui.theme.WineFocusRing]) and subtle focus lift.
  */
 @Composable
 fun FocusableWineCard(

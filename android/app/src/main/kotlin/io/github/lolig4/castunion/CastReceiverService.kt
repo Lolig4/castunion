@@ -1,4 +1,4 @@
-package com.vibecast.receiver
+package io.github.lolig4.castunion
 
 import android.app.NotificationChannel
 import android.app.NotificationManager

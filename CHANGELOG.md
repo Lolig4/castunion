@@ -82,7 +82,7 @@ that turns any computer into a Chromecast.
 * Embedded Shaka Player bridge over HTTP/WebSocket with DRM license and
   DASH/HLS manifest proxying + normalization.
 * Bundled apps: SVT Play, TV4 Play, Viaplay, and Prime Video.
-* Desktop server (the `vibecast` CLI, Linux/macOS) and a native Android TV
+* Desktop server (the `castunion` CLI, Linux/macOS) and a native Android TV
   frontend via a UniFFI facade.
 * Kodi add-on client for boxes that prefer Kodi's player.
 

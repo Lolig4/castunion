@@ -24,6 +24,11 @@ already work well in the wider casting ecosystem into a single receiver:
   [LeanCast](https://github.com/addozhang/leancast), theme and now-playing from
   [Hearth](https://github.com/2archiver/Hearth), and the QR connect screen from
   [FCast](https://github.com/futo-org/fcast).
+- **AirPlay** — screen mirroring plus audio/music with cover art, from
+  [PhairPlay](https://github.com/mazer666/PhairPlay) (the FairPlay part is
+  GPL-3.0; see the License section).
+- **Screen mirroring** — the Android "Cast screen" tile and Chrome tab/desktop
+  casting, decoded on-device.
 
 The bundled apps (YouTube, Prime Video, SVT Play, TV4 Play, Viaplay, DAZN) and
 the Kodi add-on come along with the vibecast backbone.
@@ -37,7 +42,7 @@ the Kodi add-on come along with the vibecast backbone.
 | Platform | Status |
 |---|---|
 | **Android** (phone, tablet, TV, Fire TV) | APK; receiver runs as a foreground service, UI via the UniFFI facade |
-| **Linux** (x86_64, aarch64) | `vibecast` desktop binary (release tarballs) |
+| **Linux** (x86_64, aarch64) | `castunion` desktop binary (release tarballs) |
 | **Windows** | desktop build from source; not yet in CI/release artifacts |
 | **macOS** (Apple Silicon) | inherited from the base project; secondary target |
 
@@ -67,7 +72,7 @@ supply them.
 ### Desktop (Linux, macOS)
 
 ```sh
-# Run the server directly. Binary name: `vibecast`
+# Run the server directly. Binary name: `castunion`
 cargo run -p vibecast-cli
 
 # Release build

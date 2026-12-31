@@ -56,7 +56,7 @@ cargo run -p vibecast-cli -- --name "Living Room"
 or, after `cargo build -p vibecast-cli --release`:
 
 ```bash
-./target/release/vibecast --name "Living Room"
+./target/release/castunion --name "Living Room"
 ```
 
 If you run vibecast and Kodi on different machines, ensure firewall/network rules

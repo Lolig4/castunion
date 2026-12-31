@@ -40,7 +40,7 @@ storage over adb (requires a debug build):
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-PKG=com.vibecast.receiver
+PKG=io.github.lolig4.castunion
 adb shell run-as "$PKG" mkdir -p files
 adb push ~/.vibecast/certs.json /data/local/tmp/certs.json
 adb shell run-as "$PKG" cp /data/local/tmp/certs.json files/certs.json
@@ -57,11 +57,11 @@ heals it within ~30s without reopening the app.
 
 Open the app for the receiver dashboard: where players connect, and a tail
 of the receiver log. "Off" is force-stopping the app (Settings → Apps, or
-`adb shell am force-stop com.vibecast.receiver`) or uninstalling it — Android
+`adb shell am force-stop io.github.lolig4.castunion`) or uninstalling it — Android
 intentionally keeps a force-stopped app down until it is opened again.
 
 ```sh
-adb shell am start -n com.vibecast.receiver/.MainActivity   # opens the dashboard
+adb shell am start -n io.github.lolig4.castunion/.MainActivity   # opens the dashboard
 adb logcat -s vibecast                                      # Rust + Kotlin receiver logs
 ```
 

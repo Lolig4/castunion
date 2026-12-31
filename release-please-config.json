@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
-  "bootstrap-sha": "20f198cfd166796bb52a8a980f6cdaaf97659121",
+  "bootstrap-sha": "26a4058bdb0dc11df555ee29d211aa26c01247f2",
   "include-component-in-tag": false,
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": true,
@@ -8,7 +8,7 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "component": "vibecast",
+      "component": "castunion",
       "changelog-path": "CHANGELOG.md",
       "draft": true,
       "force-tag-creation": true,

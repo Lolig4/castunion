@@ -1,4 +1,4 @@
-package com.vibecast.receiver
+package io.github.lolig4.castunion
 
 import android.graphics.Color
 import android.os.Build
@@ -208,6 +208,9 @@ class PlayerActivity :
         return handleRemoteKey(ctrl, keyCode, event?.repeatCount ?: 0) || super.onKeyDown(keyCode, event)
     }
 
+    // A TV remote delivers BACK as a key event; the predictive-back callback the
+    // lint wants is for touch gestures and does not apply to a leanback player.
+    @Suppress("GestureBackNavigation")
     private fun handleRemoteKey(
         ctrl: ExoPlayerController,
         keyCode: Int,

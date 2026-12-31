@@ -139,12 +139,12 @@ val generateUniffiKotlin =
     }
 
 android {
-    namespace = "com.vibecast.receiver"
+    namespace = "io.github.lolig4.castunion"
     compileSdk = 37
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
-        applicationId = "com.vibecast.receiver"
+        applicationId = "io.github.lolig4.castunion"
         minSdk = 26
         targetSdk = 37
         versionCode = versionCodeFrom(appVersionName)

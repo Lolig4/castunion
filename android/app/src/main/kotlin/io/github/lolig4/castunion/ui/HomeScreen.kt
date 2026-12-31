@@ -1,4 +1,4 @@
-package com.vibecast.receiver.ui
+package io.github.lolig4.castunion.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -50,11 +50,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.vibecast.receiver.R
-import com.vibecast.receiver.ReceiverLifecycle
-import com.vibecast.receiver.ReceiverStatus
-import com.vibecast.receiver.ui.theme.CastUnionTheme
-import com.vibecast.receiver.ui.theme.CastUnionThemeTokens
+import io.github.lolig4.castunion.R
+import io.github.lolig4.castunion.ReceiverLifecycle
+import io.github.lolig4.castunion.ReceiverStatus
+import io.github.lolig4.castunion.ui.theme.CastUnionTheme
+import io.github.lolig4.castunion.ui.theme.CastUnionThemeTokens
 
 private const val WIDE_LAYOUT_BREAKPOINT_DP = 720
 

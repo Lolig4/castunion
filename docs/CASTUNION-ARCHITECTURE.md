@@ -73,7 +73,7 @@ FFI (`ServerConfig`, `ReceiverHandle`, `ReceiverObserver`) brechen.
 ### 2. UI-State (Gemini besitzt android/)
 Die UI liest **nur** aus dem bestehenden Observer/State, der schon existiert:
 `ReceiverState` (connectionHint etc.), `ReceiverLog`, `CastReceiverService`,
-`ReceiverObserver` (FFI). Kotlin-Package bleibt `com.vibecast.receiver`
+`ReceiverObserver` (FFI). Kotlin-Package ist `io.github.lolig4.castunion`
 (kein Umbenennen der Package — bricht die cargo-ndk/UniFFI-Verdrahtung). Nur
 der **sichtbare** App-Name/Strings werden "CastUnion". Neue Compose-UI ersetzt
 die XML-Activity; Service/FFI-Anbindung bleibt.
@@ -83,7 +83,8 @@ DeepSeek fasst `NOTICE`/Attribution, `README.md`, CI-Workflows an — **nie**
 `crates/` oder `android/app/src` (Kollision).
 
 ## Kein Umbenennen der Rust-Crate-/Kotlin-Package-Namen in Runde 1
-Das `vibecast-`-Präfix und `com.vibecast.receiver` bleiben vorerst, damit die
+Das interne `vibecast-`-Crate-Präfix bleibt vorerst; die Android-App-ID ist
+`io.github.lolig4.castunion`, damit die
 funktionierende Build-Verdrahtung nicht bricht. Globales Rebranding ist eine
 eigene, spätere Runde.
 

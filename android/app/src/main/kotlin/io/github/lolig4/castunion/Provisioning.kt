@@ -1,4 +1,4 @@
-package com.vibecast.receiver
+package io.github.lolig4.castunion
 
 import android.content.Context
 import java.io.File
@@ -11,7 +11,7 @@ import java.io.File
  * development, push it in with:
  *
  * ```sh
- * adb exec-out run-as com.vibecast.receiver \
+ * adb exec-out run-as io.github.lolig4.castunion \
  *     tee files/certs.json < ~/.vibecast/certs.json > /dev/null
  * ```
  */

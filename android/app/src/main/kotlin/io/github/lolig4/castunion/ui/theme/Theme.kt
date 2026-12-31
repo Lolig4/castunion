@@ -1,4 +1,4 @@
-package com.vibecast.receiver.ui.theme
+package io.github.lolig4.castunion.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme

@@ -34,7 +34,7 @@ permissions: {}
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
-  IMAGE_NAME: ghcr.io/${{ github.repository }}
+  IMAGE_NAME: ghcr.io/lolig4/castunion
 
 jobs:
   release-please:
@@ -114,13 +114,13 @@ jobs:
           key: release-${{ matrix.target }}
       - name: Install aws-lc-rs build deps
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake clang
-      - name: Build vibecast (release)
+      - name: Build castunion (release)
         run: cargo build -p vibecast-cli --release --locked --target ${{ matrix.target }}
       - name: Package
         run: |
-          name="vibecast-${{ needs.release-please.outputs.tag }}-${{ matrix.target }}"
+          name="castunion-${{ needs.release-please.outputs.tag }}-${{ matrix.target }}"
           mkdir -p "dist/$name"
-          cp "target/${{ matrix.target }}/release/vibecast" "dist/$name/vibecast"
+          cp "target/${{ matrix.target }}/release/castunion" "dist/$name/castunion"
           cp LICENSE README.md "dist/$name/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
           (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
@@ -151,13 +151,13 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: release-aarch64-apple-darwin
-      - name: Build vibecast (release)
+      - name: Build castunion (release)
         run: cargo build -p vibecast-cli --release --locked --target aarch64-apple-darwin
       - name: Package
         run: |
-          name="vibecast-${{ needs.release-please.outputs.tag }}-aarch64-apple-darwin"
+          name="castunion-${{ needs.release-please.outputs.tag }}-aarch64-apple-darwin"
           mkdir -p "dist/$name"
-          cp "target/aarch64-apple-darwin/release/vibecast" "dist/$name/vibecast"
+          cp "target/aarch64-apple-darwin/release/castunion" "dist/$name/castunion"
           cp LICENSE README.md "dist/$name/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
           (cd dist && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")
@@ -216,7 +216,7 @@ jobs:
           apk=$(find android/app/build/outputs/apk/release -name '*.apk' | head -n1)
           "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" verify --verbose "$apk"
           mkdir -p dist
-          out="dist/vibecast-${{ needs.release-please.outputs.tag }}.apk"
+          out="dist/castunion-${{ needs.release-please.outputs.tag }}.apk"
           cp "$apk" "$out"
           (cd dist && sha256sum "$(basename "$out")" > "$(basename "$out").sha256")
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -253,8 +253,8 @@ jobs:
               arm64) triple=aarch64-unknown-linux-gnu ;;
             esac
             mkdir -p "ctx/linux/$arch"
-            tar -xzf "artifacts/linux-$arch/vibecast-$tag-$triple.tar.gz" -C /tmp
-            cp "/tmp/vibecast-$tag-$triple/vibecast" "ctx/linux/$arch/vibecast"
+            tar -xzf "artifacts/linux-$arch/castunion-$tag-$triple.tar.gz" -C /tmp
+            cp "/tmp/castunion-$tag-$triple/castunion" "ctx/linux/$arch/castunion"
           done
           cp docker/release.Dockerfile ctx/Dockerfile
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -310,7 +310,7 @@ jobs:
           tag='${{ needs.release-please.outputs.tag }}'
           mkdir -p release
           find artifacts -type f \( -name '*.tar.gz' -o -name '*.apk' \) -exec cp {} release/ \;
-          (cd release && sha256sum -- *.tar.gz *.apk > "vibecast-$tag-SHA256SUMS.txt")
+          (cd release && sha256sum -- *.tar.gz *.apk > "castunion-$tag-SHA256SUMS.txt")
           ls -l release
       - name: Attest binary provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -351,7 +351,7 @@ jobs:
           tag='${{ needs.release-please.outputs.tag }}'
           version='${{ needs.release-please.outputs.version }}'
           gh release download "$tag" -p '*SHA256SUMS.txt' -D sums
-          sums="sums/vibecast-$tag-SHA256SUMS.txt"
+          sums="sums/castunion-$tag-SHA256SUMS.txt"
           get() { awk -v f="$1" '$2 ~ f {print $1}' "$sums"; }
           sha_macos=$(get "aarch64-apple-darwin.tar.gz")
           sha_linux_arm=$(get "aarch64-unknown-linux-gnu.tar.gz")
@@ -364,8 +364,8 @@ jobs:
             -e "s|__SHA_MACOS__|$sha_macos|g" \
             -e "s|__SHA_LINUX_ARM__|$sha_linux_arm|g" \
             -e "s|__SHA_LINUX_AMD__|$sha_linux_amd|g" \
-            packaging/homebrew/vibecast.rb.tmpl > vibecast.rb
-          cat vibecast.rb
+            packaging/homebrew/castunion.rb.tmpl > castunion.rb
+          cat castunion.rb
       - name: Commit to tap via deploy key
         run: |
           set -euo pipefail
@@ -374,14 +374,14 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes"
-          git clone git@github.com:${{ github.repository_owner }}/homebrew-vibecast.git tap
+          git clone git@github.com:${{ github.repository_owner }}/homebrew-castunion.git tap
           mkdir -p tap/Formula
-          cp vibecast.rb tap/Formula/vibecast.rb
+          cp castunion.rb tap/Formula/castunion.rb
           cd tap
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula/vibecast.rb
+          git add Formula/castunion.rb
           # --cached so a brand-new (untracked) formula is detected too.
           if git diff --cached --quiet; then echo "formula unchanged"; exit 0; fi
-          git commit -m "vibecast ${{ needs.release-please.outputs.version }}"
+          git commit -m "castunion ${{ needs.release-please.outputs.version }}"
           git push

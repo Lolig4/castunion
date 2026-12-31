@@ -195,7 +195,7 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64
           push: false
-          tags: vibecast:ci
+          tags: castunion:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

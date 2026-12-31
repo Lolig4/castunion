@@ -1,4 +1,4 @@
-package com.vibecast.receiver.ui
+package io.github.lolig4.castunion.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -25,9 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.vibecast.receiver.R
-import com.vibecast.receiver.TvCode
-import com.vibecast.receiver.ui.theme.CastUnionThemeTokens
+import io.github.lolig4.castunion.R
+import io.github.lolig4.castunion.TvCode
+import io.github.lolig4.castunion.ui.theme.CastUnionThemeTokens
 import kotlinx.coroutines.delay
 
 private const val CODE_GROUP_SIZE = 3

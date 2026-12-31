@@ -1,4 +1,4 @@
-package com.vibecast.receiver
+package io.github.lolig4.castunion
 
 import android.media.MediaCodec
 import android.media.MediaFormat

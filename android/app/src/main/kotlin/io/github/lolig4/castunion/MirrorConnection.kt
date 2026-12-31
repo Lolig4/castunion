@@ -1,7 +1,7 @@
-package com.vibecast.receiver
+package io.github.lolig4.castunion
 
-import android.net.Uri
 import android.util.Log
+import androidx.core.net.toUri
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.DataInputStream
@@ -87,7 +87,7 @@ class MirrorConnection(
 
     private fun run() {
         try {
-            val uri = Uri.parse(url)
+            val uri = url.toUri()
             socket.tcpNoDelay = true
             socket.connect(InetSocketAddress(uri.host, uri.port), CONNECT_TIMEOUT_MS)
             socket.getOutputStream().write("${uri.lastPathSegment}\n".toByteArray())

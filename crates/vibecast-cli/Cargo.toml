@@ -1,6 +1,6 @@
 [package]
 name = "vibecast-cli"
-description = "vibecast receiver command-line binary"
+description = "CastUnion receiver command-line binary"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "vibecast"
+name = "castunion"
 path = "src/main.rs"
 
 [features]
