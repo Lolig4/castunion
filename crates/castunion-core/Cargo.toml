@@ -30,3 +30,6 @@ castunion-security = { path = "../castunion-security" }
 tokio-util.workspace = true
 futures-util.workspace = true
 wiremock = "0.6"
+
+# not the workspace lints, see the root Cargo.toml
+[lints]

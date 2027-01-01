@@ -74,7 +74,7 @@ class MirrorConnection(
 
     fun close() {
         closed = true
-        runCatching { socket.close() }
+        runCatching { socket.close() }.onFailure { Log.w(TAG, "closing the mirror connection failed", it) }
     }
 
     /** Asks the sender for a picture that decodes on its own. Not for the main thread. */
@@ -82,7 +82,7 @@ class MirrorConnection(
         if (closed) return
         runCatching {
             synchronized(socket) { socket.getOutputStream().write(REQUEST_KEY_FRAME) }
-        }
+        }.onFailure { Log.w(TAG, "asking for a key frame failed", it) }
     }
 
     private fun run() {

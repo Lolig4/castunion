@@ -24,3 +24,6 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt"] }
+
+# not the workspace lints, see the root Cargo.toml
+[lints]

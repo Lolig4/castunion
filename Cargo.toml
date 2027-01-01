@@ -59,7 +59,6 @@ repository = "https://github.com/Lolig4/castunion"
 castaway-paths = { path = "crates/castaway-paths" }
 crypto-cast-auth = { path = "crates/crypto-cast-auth" }
 cast-replay = { path = "crates/cast-replay" }
-cast-registry = { path = "crates/cast-registry" }
 castunion-bundled-certs = { path = "crates/castunion-bundled-certs" }
 
 # Async runtime
@@ -169,7 +168,8 @@ debug = false
 
 # Only the vendored cast-auth crates (castaway-paths, crypto-cast-auth, cast-replay,
 # cast-registry) opt into this via `[lints] workspace = true`, carried over from
-# castaway unchanged. No other crate in this workspace references it.
+# castaway unchanged. Every other crate declines it with an empty `[lints]`, which Cargo
+# wants to see spelled out; they forbid unsafe code themselves.
 [workspace.lints.rust]
 unsafe_code = "forbid"
 

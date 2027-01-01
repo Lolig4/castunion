@@ -252,7 +252,7 @@ class MirrorVideo(
     }
 
     private fun releaseCodec() {
-        codec?.let { runCatching { it.release() } }
+        codec?.let { old -> runCatching { old.release() }.onFailure { Log.w(TAG, "releasing the decoder failed", it) } }
         codec = null
         waiting.clear()
         freeInputs.clear()

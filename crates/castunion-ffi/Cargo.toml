@@ -31,3 +31,6 @@ tracing-subscriber = { workspace = true }
 # Android tracing sink (no liblog FFI). cfg-gated so host/iOS builds skip it.
 [target.'cfg(target_os = "android")'.dependencies]
 tracing-logcat = { workspace = true }
+
+# not the workspace lints, see the root Cargo.toml
+[lints]

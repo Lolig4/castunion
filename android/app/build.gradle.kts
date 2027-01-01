@@ -19,9 +19,8 @@ val cargo: String = File(cargoBinDir, "cargo").absolutePath
 val androidApiLevel = 24
 val rustAbis = listOf("arm64-v8a", "x86_64")
 
-// Single source of truth for the app version; release-please bumps the literal
-// below on release (see release-please-config.json extra-files).
-val appVersionName = "0.1.0" // x-release-please-version
+// The app version, bumped by hand together with Cargo.toml (see docs/ci-cd.md).
+val appVersionName = "0.1.0"
 
 // Derive a monotonic versionCode from the semver name
 // (MAJOR*10000 + MINOR*100 + PATCH), ignoring any prerelease suffix. Floored at
@@ -54,7 +53,9 @@ fun resolveNdkHome(): String =
         ?: throw GradleException("NDK not found: set ANDROID_NDK_HOME or install one via sdkmanager")
 
 fun Exec.applyCargoEnvironment() {
+    // both names: cargo-ndk warns when a machine has the other one set to another NDK
     environment("ANDROID_NDK_HOME", resolveNdkHome())
+    environment("ANDROID_NDK_ROOT", resolveNdkHome())
     environment(
         "ANDROID_HOME",
         androidComponents.sdkComponents.sdkDirectory
@@ -170,8 +171,8 @@ android {
     }
 
     // Release signing is wired only when the keystore env vars are present (CI
-    // release builds inject them from secrets). Local/dev release builds fall
-    // back to no signing config → an unsigned APK, which is fine for testing.
+    // release builds inject them from secrets). Local builds and pull requests
+    // fall back to the debug key.
     val keystoreFile: String? = System.getenv("ANDROID_KEYSTORE_FILE")
     signingConfigs {
         if (keystoreFile != null) {
@@ -188,7 +189,7 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -196,6 +197,8 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = false
+            // as JNA ships it: without the NDK version Gradle looks for, it could not strip it anyway
+            keepDebugSymbols += "**/libjnidispatch.so"
         }
     }
 

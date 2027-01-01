@@ -18,3 +18,6 @@ path = "src/bin/uninstall.rs"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+# not the workspace lints, see the root Cargo.toml
+[lints]

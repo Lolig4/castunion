@@ -545,6 +545,7 @@ class ExoPlayerController(
         if (!started) {
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             runCatching { PendingIntent.getActivity(context, PLAYER_REQUEST_CODE, intent, flags).send() }
+                .onFailure { Log.w(TAG, "the player could not be opened", it) }
         }
     }
 

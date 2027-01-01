@@ -49,3 +49,6 @@ toml = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true }
+
+# not the workspace lints, see the root Cargo.toml
+[lints]

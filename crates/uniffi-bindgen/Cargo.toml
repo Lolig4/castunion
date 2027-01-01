@@ -17,3 +17,6 @@ path = "src/main.rs"
 # `uniffi` dep so generated bindings always match the scaffolding.
 [dependencies]
 uniffi = { workspace = true, features = ["cli"] }
+
+# not the workspace lints, see the root Cargo.toml
+[lints]

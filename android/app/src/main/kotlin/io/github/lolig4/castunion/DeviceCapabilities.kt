@@ -185,7 +185,7 @@ object DeviceCapabilities {
                 @Suppress("DEPRECATION")
                 drm.release()
             }
-        }
+        }.onFailure { Log.w(TAG, "closing the DRM session failed", it) }
     }
 
     private fun resolveDefaultDisplay(context: Context): Display? {

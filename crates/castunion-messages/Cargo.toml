@@ -11,3 +11,6 @@ publish.workspace = true
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+
+# not the workspace lints, see the root Cargo.toml
+[lints]

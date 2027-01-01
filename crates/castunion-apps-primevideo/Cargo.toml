@@ -24,3 +24,6 @@ uuid = { workspace = true }
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync"] }
 wiremock = "0.6"
+
+# not the workspace lints, see the root Cargo.toml
+[lints]
