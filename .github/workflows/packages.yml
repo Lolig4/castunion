@@ -1,7 +1,8 @@
 # Builds every package with the same code as on a developer's machine (cargo xtask package):
 # .deb, .rpm and Arch in containers, the Windows installer, the macOS .pkg, the signed Android APK.
 # Pushing a tag vX.Y.Z publishes a release once Linux is built; Windows, macOS and the APK are added
-# to that release, each when it is done.  A manual run only leaves the packages as artifacts.
+# to that release, each when it is done.  A manual run only leaves the packages as artifacts, and a
+# pull request only runs the checks and builds the APK.
 name: Packages
 run-name: ${{ github.ref_type == 'tag' && format('castunion {0}', github.ref_name) || 'Packages' }}
 
@@ -15,12 +16,19 @@ permissions:
   contents: read
   actions: read   # the build cache of the last release is an artifact of its run
 
+# a tag pushed again stops the run of its last push
 concurrency:
   group: packages-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
+  # checkout runs git init: without a name for its first branch git prints a long hint
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+  # Of the key every release APK is signed with: Android takes an update only with the same one
+  APK_CERTIFICATE: 084aec0fdd543cfabf6daf0b535e3c2e8abb88a8f998b0bac0db3b0aaeeab574
 
 jobs:
   # Format, lints, tests and supply chain: the release waits for them
@@ -56,22 +64,35 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      # with the sdkmanager the runner brings; newer ones call themselves deprecated
       - name: Install SDK packages (NDK r28 + platform 37/build-tools 36)
         run: |
-          sdkmanager "ndk;28.2.13676358" "platforms;android-37.0" "build-tools;36.0.0"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37.0" "build-tools;36.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
           targets: aarch64-linux-android,x86_64-linux-android
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: android
       - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2.91.11
         with:
           tool: cargo-ndk
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # Crates, compiled dependencies and Gradle's downloads. A pull request takes them too, but leaves none behind.
+      - uses: ./.github/actions/build-cache
+        with:
+          kind: android
+      - name: Build in the cache
+        run: |
+          c="$GITHUB_WORKSPACE/cache"
+          # another compiler cannot use what the last one built
+          if [ "$(cat "$c/rustc.version" 2>/dev/null)" != "$(rustc -V)" ]; then
+            rm -rf "$c/target"
+            mkdir -p "$c"
+            rustc -V > "$c/rustc.version"
+          fi
+          mkdir -p "$c/target"
+          ln -s "$c/target" target
+          echo "CARGO_HOME=$c/cargo" >> "$GITHUB_ENV"
+          echo "GRADLE_USER_HOME=$c/gradle" >> "$GITHUB_ENV"
       - name: Release signing key
         if: github.event_name != 'pull_request'
         env:
@@ -87,14 +108,34 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           CASTUNION_CERTS_PASSPHRASE: ${{ secrets.CERTS_JSON_PASSPHRASE }}
         run: cargo xtask package android
+      - name: It has the certificate of the releases
+        if: github.event_name != 'pull_request'
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs dist/castunion-android.apk | tee certs.txt
+          grep -q "SHA-256 digest: $APK_CERTIFICATE" certs.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: castunion-android
           path: dist/*.apk
           if-no-files-found: error
+      # The cache after the app: without it the next run only takes longer
+      - name: The cache leaves out what is of this run only
+        if: "!cancelled() && github.event_name != 'pull_request'"
+        continue-on-error: true
+        run: |
+          (cd android && ./gradlew --quiet --stop) || true
+          rm -f cache/target/certs.json
+          find "$GRADLE_USER_HOME/daemon" -name '*.log' -delete 2>/dev/null || true
+          find "$GRADLE_USER_HOME/caches" -name '*.lock' -delete 2>/dev/null || true
+      - uses: ./.github/actions/keep-build-cache
+        if: "!cancelled() && github.event_name != 'pull_request'"
+        continue-on-error: true
+        with:
+          kind: android
 
   linux:
     name: ${{ matrix.kind }}
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -109,14 +150,14 @@ jobs:
           - { kind: fedora, file: "*.rpm" }
           - { kind: arch, file: "*.pkg.tar.zst" }
     steps:
-      # checkout runs git init: without a default branch name git prints a long hint
-      - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: The tag fits Cargo.toml and CHANGELOG.md
         if: github.ref_type == 'tag'
-        run: cargo xtask check-version "${{ github.ref_name }}"
+        env:
+          TAG: ${{ github.ref_name }}
+        run: cargo xtask check-version "$TAG"
       - uses: ./.github/actions/build-cache
         with:
           kind: ${{ matrix.kind }}
@@ -124,18 +165,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for rt in docker podman; do
-            if command -v $rt; then echo "$GH_TOKEN" | $rt login ghcr.io -u "$GITHUB_ACTOR" --password-stdin; fi
-          done
+          # What docker login writes, without its warning that it is not encrypted: the runner is gone after the job
+          if command -v docker > /dev/null; then
+            umask 077 && mkdir -p ~/.docker && touch ~/.docker/config.json
+            auth=$(printf '%s:%s' "$GITHUB_ACTOR" "$GH_TOKEN" | base64 -w0)
+            jq --arg a "$auth" '.auths["ghcr.io"].auth = $a' <(cat ~/.docker/config.json; [ -s ~/.docker/config.json ] || echo '{}') > ~/.docker/config.new
+            mv ~/.docker/config.new ~/.docker/config.json
+          fi
+          if command -v podman > /dev/null; then
+            echo "$GH_TOKEN" | podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          fi
       - run: cargo xtask package ${{ matrix.kind }}
         env:
           CASTUNION_CACHE: cache
           CASTUNION_IMAGES: ghcr.io/${{ github.repository_owner }}
           CASTUNION_CERTS_PASSPHRASE: ${{ secrets.CERTS_JSON_PASSPHRASE }}
-      - uses: ./.github/actions/keep-build-cache
-        if: always()
-        with:
-          kind: ${{ matrix.kind }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: castunion-${{ matrix.kind }}
@@ -143,15 +187,21 @@ jobs:
             dist/${{ matrix.file }}
             dist/castunion-linux-*.tar.gz
           if-no-files-found: error
+      # after the packages: without it the next release only takes longer
+      - uses: ./.github/actions/keep-build-cache
+        if: "!cancelled()"
+        continue-on-error: true
+        with:
+          kind: ${{ matrix.kind }}
 
   windows:
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 120
     defaults:
       run:
         shell: bash
     steps:
-      - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -177,10 +227,6 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           & "$env:LOCALAPPDATA\castunion\castunion-uninstall.exe" --quiet
           if ($LASTEXITCODE -or (Test-Path "$env:LOCALAPPDATA\castunion\bin")) { exit 1 }
-      - uses: ./.github/actions/keep-build-cache
-        if: always()
-        with:
-          kind: windows
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: castunion-windows
@@ -188,9 +234,16 @@ jobs:
             dist/*.exe
             dist/*.zip
           if-no-files-found: error
+      # after the packages: without it the next release only takes longer
+      - uses: ./.github/actions/keep-build-cache
+        if: "!cancelled()"
+        continue-on-error: true
+        with:
+          kind: windows
 
   # Waits for nothing: it may take long, the release does not wait for it
   macos:
+    if: github.event_name != 'pull_request'
     runs-on: macos-latest
     timeout-minutes: 360
     steps:
@@ -208,10 +261,6 @@ jobs:
         env:
           CASTUNION_CACHE: cache
           CASTUNION_CERTS_PASSPHRASE: ${{ secrets.CERTS_JSON_PASSPHRASE }}
-      - uses: ./.github/actions/keep-build-cache
-        if: always()
-        with:
-          kind: macos
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: castunion-macos
@@ -219,6 +268,12 @@ jobs:
             dist/*.pkg
             dist/castunion-macos-*.tar.gz
           if-no-files-found: error
+      # after the packages: without it the next release only takes longer
+      - uses: ./.github/actions/keep-build-cache
+        if: "!cancelled()"
+        continue-on-error: true
+        with:
+          kind: macos
 
   # Published as soon as the Linux packages are there; the others join it when they are done
   release:
@@ -247,56 +302,61 @@ jobs:
                         "macOS: the .pkg follows when its build is done." \
                         "Android: the APK follows when its build is done." >> notes.md
           cd packages
-          sha256sum * > "castunion-${TAG#v}-SHA256SUMS.txt"
-          cp "castunion-${TAG#v}-SHA256SUMS.txt" castunion-SHA256SUMS.txt
+          sha256sum -- * > castunion-SHA256SUMS.txt
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$TAG" * --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$TAG" ./* --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$TAG" * --title "castunion ${TAG#v}" --notes-file ../notes.md --verify-tag --repo "$GITHUB_REPOSITORY"
+            gh release create "$TAG" ./* --title "castunion ${TAG#v}" --notes-file ../notes.md --verify-tag --repo "$GITHUB_REPOSITORY"
           fi
 
-  # Windows, macOS and the APK join the release that is out already, each when it is done.
-  # One after the other (concurrency), because each adds to the checksum file.
-  release-add:
+  # Windows, macOS and the APK join the release that is out already, each when its build is done.
+  # They may do so at the same time: add-to-release.sh looks after the checksums.
+  release-windows:
     if: github.ref_type == 'tag'
-    needs: [release]
-    strategy:
-      max-parallel: 1
-      matrix:
-        include:
-          - { job: windows, artifact: castunion-windows, follows: "Windows: the installer follows", glob: "*.exe *.zip" }
-          - { job: macos, artifact: castunion-macos, follows: "macOS: the .pkg follows", glob: "*.pkg *.tar.gz" }
-          - { job: android, artifact: castunion-android, follows: "Android: the APK follows", glob: "*.apk" }
+    needs: [windows, release]
     runs-on: ubuntu-latest
-    concurrency:
-      group: release-files-${{ github.ref }}
-      cancel-in-progress: false
     permissions:
       contents: write
-    steps:
+    env:
+      ARTIFACT: castunion-windows
+      FOLLOWS: "Windows: the installer follows"
+    steps: &add
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ matrix.artifact }}
+          name: ${{ env.ARTIFACT }}
           path: packages
-      - name: Add ${{ matrix.job }} to the release
+      - name: Add the files and their checksums to the release
+        working-directory: packages
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          FOLLOWS: ${{ matrix.follows }}
-          GLOB: ${{ matrix.glob }}
-        run: |
-          cd packages
-          sums="castunion-${TAG#v}-SHA256SUMS.txt"
-          gh release download "$TAG" -p "$sums" --repo "$GITHUB_REPOSITORY"
-          for f in $GLOB; do
-            [ -e "$f" ] || continue
-            grep -v " $f\$" "$sums" > rest || true; sha256sum "$f" >> rest; mv rest "$sums"
-          done
-          cp "$sums" castunion-SHA256SUMS.txt
-          # shellcheck disable=SC2086
-          gh release upload "$TAG" $GLOB "$sums" castunion-SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
-          gh release view "$TAG" --json body --jq .body --repo "$GITHUB_REPOSITORY" | grep -v "^$FOLLOWS" > notes.md
-          gh release edit "$TAG" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+        run: ../.github/scripts/add-to-release.sh
+
+  release-macos:
+    if: github.ref_type == 'tag'
+    needs: [macos, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ARTIFACT: castunion-macos
+      FOLLOWS: "macOS: the .pkg follows"
+    steps: *add
+
+  release-android:
+    if: github.ref_type == 'tag'
+    needs: [android, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ARTIFACT: castunion-android
+      FOLLOWS: "Android: the APK follows"
+    steps: *add
 
   # Only the newest build cache and build image of each kind are ever used again.
   tidy:
@@ -317,9 +377,12 @@ jobs:
             while read -r key; do gh cache delete "$key" --repo "$GITHUB_REPOSITORY"; done
       - name: Drop older build caches
         run: |
-          for kind in debian fedora arch windows macos; do
-            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?name=build-cache-$kind&per_page=100" \
-                --jq '.artifacts[] | select(.expired | not) | "\(.created_at) \(.id)"' | sort -r | tail -n +2 |
+          for kind in debian fedora arch windows macos android; do
+            # keeps the one build-cache would take (see there), drops all others of that name
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/artifacts?name=build-cache-$kind&per_page=100" |
+              jq -r '[.[].artifacts[] | select(.expired | not)] | sort_by(.created_at) | reverse
+                | ([.[] | select(.workflow_run | .head_repository_id == .repository_id and ((.head_branch // "") | test("^v[0-9]")))][0].id) as $keep
+                | .[] | select(.id != $keep) | "\(.created_at) \(.id)"' |
               while read -r made id; do
                 echo "build-cache-$kind of $made"
                 gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"

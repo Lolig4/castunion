@@ -31,14 +31,22 @@ Dependency auto-updates (Dependabot) are **off** for now — update deps by hand
   uninstalls it to prove both work.
 - **macos** — `cargo xtask package macos` builds a `.pkg` + a `.tar.gz` (Apple
   Silicon). It waits for nothing; the release does not wait for it.
-- **android** — `cargo xtask package android` builds the APK. On a tag it is
-  signed with the release key (secrets below); on a PR with the debug key.
-- **release** / **release-add** — on a tag, publish the release with the Linux
-  packages first, then add Windows, macOS and the APK as each build finishes,
-  keeping a single `castunion-X.Y.Z-SHA256SUMS.txt` (and a
-  `castunion-SHA256SUMS.txt` alias the install scripts fetch).
+- **android** — `cargo xtask package android` builds the APK. On a tag or a
+  manual run it is signed with the release key (secrets below), and the job fails
+  if the certificate is not the one of the earlier releases (`APK_CERTIFICATE`);
+  on a PR it is signed with the debug key.
+- **release** — on a tag, publish the release with the Linux packages.
+- **release-windows** / **release-macos** / **release-android** — add the other
+  packages, each when its own build is done. `.github/scripts/add-to-release.sh`
+  rewrites `castunion-SHA256SUMS.txt` (the install scripts fetch it) from the
+  checksums GitHub keeps, so they can run at the same time.
 - **tidy** — drop this run's caches and all but the newest build image/cache per
   kind.
+
+A release takes its build caches only from an earlier release of this repository,
+never from a pull request: its code would end up in the packages. A cache that
+cannot be stored does not fail the build. Pushing a tag again stops the run of its
+last push.
 
 ## Releasing
 
@@ -60,7 +68,7 @@ stops before it publishes anything.
 - Windows: `castunion-install-windows-x86_64.exe`, `castunion-windows-x86_64.zip`
 - macOS (Apple Silicon): `castunion-macos-aarch64.{pkg,tar.gz}`
 - Android: `castunion-android.apk` (release-signed)
-- `castunion-X.Y.Z-SHA256SUMS.txt` (+ `castunion-SHA256SUMS.txt`)
+- `castunion-SHA256SUMS.txt`
 
 ## Build images
 

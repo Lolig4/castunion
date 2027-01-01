@@ -71,6 +71,8 @@ pub const DISTROS: [Distro; 3] = [
             mkdir /b && cd /b && tar xf /out/castunion-$VER.tar.gz && cd castunion-$VER
             cp -r packaging/debian debian
             cargo xtask debian-changelog > debian/changelog
+            # libc6 diverts the loader for the move to /usr, and dpkg-shlibdeps then warns that it may be wrong
+            dpkg-divert --package libc6 --no-rename --remove /lib64/ld-linux-x86-64.so.2 >/dev/null 2>&1 || true
             dpkg-buildpackage -us -uc -b
             cp ../castunion_$VER-*.deb /out/castunion-linux-$(uname -m).deb
             # the same program without a package, for install.sh
